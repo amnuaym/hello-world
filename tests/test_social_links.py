@@ -24,29 +24,34 @@ X_ICON_CLASSES: Final[Tuple[str, ...]] = ("fa-x-twitter", "fa-twitter")
 # Social links that must stay on the page: (label text, link start).
 EXPECTED_LINKS: Final[Tuple[Tuple[str, str], ...]] = (
     ("LinkedIn", "https://linkedin.com/"),
-    ("Github", "https://github.com/"),
+    ("GitHub", "https://github.com/"),
     ("Facebook", "https://facebook.com/"),
     ("Email", "mailto:"),
 )
 
 
 class SocialIconsParser(HTMLParser):
-    """Collect (href, class, label) for every link inside <ul class="icons">."""
+    """Collect (href, class, label) for every link inside <ul class="social">.
+
+    The label is the link's aria-label when present, otherwise its visible text.
+    """
 
     def __init__(self) -> None:
         super().__init__()
         self._list_depth: int = 0  # >0 while inside the icons list
         self._current_link: Optional[Tuple[str, str]] = None
         self._current_text: List[str] = []
+        self._current_label: str = ""
         self.links: List[Tuple[str, str, str]] = []
 
     def handle_starttag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
         attributes = {name: (value or "") for name, value in attrs}
         if tag == "ul":
-            if self._list_depth > 0 or "icons" in attributes.get("class", "").split():
+            if self._list_depth > 0 or "social" in attributes.get("class", "").split():
                 self._list_depth += 1
         elif tag == "a" and self._list_depth > 0:
             self._current_link = (attributes.get("href", ""), attributes.get("class", ""))
+            self._current_label = attributes.get("aria-label", "")
             self._current_text = []
 
     def handle_endtag(self, tag: str) -> None:
@@ -54,7 +59,8 @@ class SocialIconsParser(HTMLParser):
             self._list_depth -= 1
         elif tag == "a" and self._current_link is not None:
             href, css_class = self._current_link
-            self.links.append((href, css_class, "".join(self._current_text).strip()))
+            label = self._current_label or "".join(self._current_text).strip()
+            self.links.append((href, css_class, label))
             self._current_link = None
 
     def handle_data(self, data: str) -> None:
@@ -78,7 +84,7 @@ def extract_social_links(html_text: str) -> Tuple[Tuple[str, str, str], ...]:
     parser.feed(html_text)
     parser.close()
     if not parser.links:
-        raise ValueError('No links found inside <ul class="icons">')
+        raise ValueError('No links found inside <ul class="social">')
     return tuple(parser.links)
 
 
@@ -136,14 +142,14 @@ class TestHelpersEdgeCases(unittest.TestCase):
 
     def test_extract_finds_x_link_in_sample(self) -> None:
         sample = (
-            '<ul class="icons"><li><a href="https://x.com/a" class="fa-brands fa-x-twitter">'
+            '<ul class="social"><li><a href="https://x.com/a" class="fa-brands fa-x-twitter">'
             '<span class="label">X</span></a></li></ul>'
         )
         links = extract_social_links(sample)
         self.assertEqual(links, (("https://x.com/a", "fa-brands fa-x-twitter", "X"),))
 
     def test_extract_ignores_links_outside_icons_list(self) -> None:
-        sample = '<a href="https://x.com/a">X</a><ul class="icons"><li><a href="mailto:a@b">Email</a></li></ul>'
+        sample = '<a href="https://x.com/a">X</a><ul class="social"><li><a href="mailto:a@b">Email</a></li></ul>'
         self.assertEqual(extract_social_links(sample), (("mailto:a@b", "", "Email"),))
 
     def test_wrong_type_raises_type_error(self) -> None:
@@ -157,6 +163,10 @@ class TestHelpersEdgeCases(unittest.TestCase):
             with self.subTest(bad=bad):
                 with self.assertRaises(ValueError):
                     extract_social_links(bad)
+
+    def test_aria_label_is_used_as_label(self) -> None:
+        sample = '<ul class="social"><li><a href="https://github.com/a" aria-label="GitHub"><svg></svg></a></li></ul>'
+        self.assertEqual(extract_social_links(sample), (("https://github.com/a", "", "GitHub"),))
 
     def test_page_without_icons_list_raises_value_error(self) -> None:
         with self.assertRaises(ValueError):

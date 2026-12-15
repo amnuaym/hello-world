@@ -1,5 +1,22 @@
 # Release Notes
 
+## Version 1.2.0 (2026-12-15)
+
+### Summary
+A full redesign of the website, plus fixes for the issues found in the review.
+
+### Changes
+- **New design** (`assets/css/site.css`): top navigation bar instead of the sidebar (which covered the page content), a cool mist and jade colour palette that meets WCAG (Web Content Accessibility Guidelines) AA contrast, and a "My path so far" career line as the signature element. No web fonts, jQuery or icon CDN (content delivery network) are needed any more.
+- **Contact form** opens the visitor's mail app with the name, email and message filled in (`assets/js/contact.js` for the logic, `assets/js/site.js` for the page). Clear messages appear next to fields that need fixing.
+- **Blog**: wrote both posts (`blog/post-1.html`, `blog/post-2.html`) with linked sources, and fixed the links (they started with `/`, which breaks on GitHub Pages project sites).
+- **Portfolio**: replaced the template stock photos with icon cards and a one-line description for each area.
+- **Text fixes**: "most of of", "Parttime", placeholder Latin text, clearer page title.
+- **Accessibility**: zoom allowed again, every image has a description, page language declared, form labels, skip link, visible keyboard focus, reduced motion respected.
+- **Search and link previews**: meta description and Open Graph tags on every page, and a new 57 KB preview image (`images/og-card.jpg`) instead of the 1.7 MB `og.png`.
+- **Photo**: `images/portrait.jpg` is `MyPic.png` cropped to remove its built-in shadow. The original is unchanged.
+- **Backups**: previous versions are in `00 Backup/` with a YYYYMMDD.HHMM suffix.
+- **Tests**: `tests/contact.test.js` (Node.js built-in test runner) and `tests/test_site_pages.py` (Python standard library). Run `node --test tests/*.test.js` and `python3 -m unittest discover -s tests`.
+
 ## Version 1.1.1 (2026-12-15)
 
 ### Summary
