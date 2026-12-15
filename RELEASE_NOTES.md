@@ -1,5 +1,15 @@
 # Release Notes
 
+## Version 1.1.1 (2026-12-15)
+
+### Summary
+Removed the X (formerly Twitter) link from the social media list in the sidebar.
+
+### Changes
+- **index.html**: Removed the X link. LinkedIn, GitHub, Facebook and Email stay.
+- **Backup**: The previous page is kept as `00 Backup/index 20261215.1429.html`.
+- **Tests**: Added `tests/test_social_links.py` (Python standard library only). It reads the real page and checks that no X / Twitter link is left and that the other four links are still there, plus edge cases and error handling.
+
 ## Version 1.1.0 (2026-11-04)
 
 ### Summary
