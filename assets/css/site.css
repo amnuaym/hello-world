@@ -154,30 +154,54 @@ p { margin: 0 0 1em; }
 	box-shadow: 10px 10px 0 var(--jade-tint);
 }
 
-/* Photo zoom: the portrait is a link to the full photo, shown in a dialog by photo-zoom.js. */
+/* Zoom dialogs: the portrait and the QR code link to bigger images, shown in a dialog by zoom-dialog.js. */
+.portrait-block { display: grid; gap: 1.1rem; justify-items: start; }
 .portrait-link { display: block; border-radius: 14px; cursor: zoom-in; }
 .portrait-link .portrait { display: block; transition: transform 0.2s ease; }
 .portrait-link:hover .portrait { transform: scale(1.02); }
 
-.photo-dialog {
+.zoom-dialog {
 	padding: 0; border: 0; background: transparent; overflow: visible;
 	max-width: min(92vw, 720px); max-height: 92vh;
 }
-.photo-dialog::backdrop { background: rgb(15 23 42 / 0.82); }
-.photo-dialog[open] { animation: photo-zoom-in 0.22s ease-out; }
-.photo-dialog img {
+.zoom-dialog::backdrop { background: rgb(15 23 42 / 0.82); }
+.zoom-dialog[open] { animation: zoom-in 0.22s ease-out; }
+.zoom-dialog img {
 	display: block; width: auto; height: auto; max-width: 100%; max-height: 92vh;
 	border-radius: var(--radius); cursor: zoom-out;
 }
-.photo-close {
+.zoom-close {
 	position: absolute; top: 0.6rem; right: 0.6rem;
 	display: inline-flex; align-items: center; justify-content: center;
 	width: 2.75rem; height: 2.75rem; border-radius: 999px; border: 0;
 	background: var(--paper); color: var(--ink); cursor: pointer;
 	box-shadow: 0 2px 8px rgb(15 23 42 / 0.25);
 }
-.photo-close:hover { background: var(--mist); }
-@keyframes photo-zoom-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+.zoom-close:hover { background: var(--mist); }
+@keyframes zoom-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+
+/* Website card under the photo: small QR code and link. */
+.site-card { display: flex; align-items: center; gap: 0.85rem; }
+.site-card p { margin: 0; display: grid; gap: 0.1rem; }
+.site-card-label { font-family: var(--font-mono); font-size: var(--step--1); color: var(--slate); }
+.site-link { font-weight: 600; color: var(--jade); }
+.site-link:hover { color: var(--jade-dark); }
+.qr-link {
+	display: block; width: 64px; padding: 3px; border-radius: 8px;
+	background: var(--paper); border: 1px solid var(--line); cursor: zoom-in;
+	transition: border-color 0.15s ease;
+}
+.qr-link:hover { border-color: var(--jade); }
+.qr-link img { display: block; width: 100%; height: auto; }
+
+/* Big QR code: a white card so phones can scan it from the screen. */
+.qr-dialog figure {
+	margin: 0; padding: 1.25rem 1.25rem 1rem; background: var(--paper); border-radius: var(--radius);
+	text-align: center; cursor: zoom-out;
+}
+.qr-dialog figure img { width: min(78vw, 360px); max-height: none; border-radius: 0; cursor: inherit; image-rendering: pixelated; }
+.qr-dialog figcaption { margin-top: 0.5rem; color: var(--body); }
+.qr-dialog .zoom-close { top: -1rem; right: -1rem; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
 
@@ -371,7 +395,7 @@ p { margin: 0 0 1em; }
 
 @media (max-width: 640px) {
 	.hero-grid { grid-template-columns: 1fr; }
-	.portrait { order: -1; }
+	.portrait-block { order: -1; }
 	.cards, .posts, .form .row { grid-template-columns: 1fr; }
 	.job { grid-template-columns: 1fr; padding: 1.25rem 1rem; }
 	.site-header { position: static; }
@@ -396,5 +420,6 @@ p { margin: 0 0 1em; }
 	.post-card:hover { transform: none; }
 	.portrait-link .portrait { transition: none; }
 	.portrait-link:hover .portrait { transform: none; }
-	.photo-dialog[open] { animation: none; }
+	.zoom-dialog[open] { animation: none; }
+	.qr-link { transition: none; }
 }

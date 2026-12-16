@@ -63,10 +63,21 @@
 						<a class="button ghost" href="#portfolio">See what I do</a>
 					</div>
 				</div>
-				<!-- Without JavaScript the link opens the full photo; photo-zoom.js shows it in a dialog instead. -->
-				<a class="portrait-link" href="images/profile-full.jpg" aria-haspopup="dialog" title="Show the full photo">
-					<img class="portrait" src="images/profile.jpg" width="640" height="800" alt="Portrait of Amnuay Mekchompu in a dark suit. Select to show the full photo." />
-				</a>
+				<div class="portrait-block">
+					<!-- Without JavaScript these links open the big images; zoom-dialog.js shows them in a dialog instead. -->
+					<a class="portrait-link" href="images/profile-full.jpg" data-zoom-dialog="photo-dialog" aria-haspopup="dialog" title="Show the full photo">
+						<img class="portrait" src="images/profile.jpg" width="640" height="800" alt="Portrait of Amnuay Mekchompu in a dark suit. Select to show the full photo." />
+					</a>
+					<div class="site-card">
+						<a class="qr-link" href="images/qr-amnuay-net.svg" data-zoom-dialog="qr-dialog" aria-haspopup="dialog" title="Show a bigger QR code">
+							<img src="images/qr-amnuay-net.svg" width="33" height="33" alt="QR code for amnuay.net. Select to show it bigger." />
+						</a>
+						<p>
+							<span class="site-card-label">My website</span>
+							<a class="site-link" href="https://amnuay.net">amnuay.net</a>
+						</p>
+					</div>
+				</div>
 			</div>
 		</section>
 
@@ -378,10 +389,22 @@
 
 	</main>
 
-	<dialog id="photo-dialog" class="photo-dialog" aria-label="Full photo of Amnuay Mekchompu">
+	<dialog id="photo-dialog" class="zoom-dialog" aria-label="Full photo of Amnuay Mekchompu">
 		<img src="images/profile-full.jpg" width="1200" height="1600" loading="lazy" alt="Full photo of Amnuay Mekchompu in a dark suit, standing by an office window" />
 		<form method="dialog">
-			<button type="submit" class="photo-close" aria-label="Close the photo">
+			<button type="submit" class="zoom-close" aria-label="Close the photo">
+				<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+			</button>
+		</form>
+	</dialog>
+
+	<dialog id="qr-dialog" class="zoom-dialog qr-dialog" aria-label="QR code for amnuay.net">
+		<figure>
+			<img src="images/qr-amnuay-net.svg" width="33" height="33" loading="lazy" alt="QR code for amnuay.net" />
+			<figcaption>Scan to open <strong>amnuay.net</strong></figcaption>
+		</figure>
+		<form method="dialog">
+			<button type="submit" class="zoom-close" aria-label="Close the QR code">
 				<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
 			</button>
 		</form>
@@ -398,6 +421,6 @@
 	<script src="assets/js/site.js"></script>
 	<script src="assets/js/scroll-fade.js"></script>
 	<script src="assets/js/scroll-fade-page.js"></script>
-	<script src="assets/js/photo-zoom.js"></script>
+	<script src="assets/js/zoom-dialog.js"></script>
 </body>
 </html>

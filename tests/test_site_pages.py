@@ -233,7 +233,7 @@ class TestHomePage(unittest.TestCase):
         self.assertEqual(scripts, [
             "assets/js/contact.js", "assets/js/site.js",
             "assets/js/scroll-fade.js", "assets/js/scroll-fade-page.js",
-            "assets/js/photo-zoom.js",
+            "assets/js/zoom-dialog.js",
         ])
 
     def test_portrait_opens_the_full_photo(self) -> None:
@@ -252,6 +252,28 @@ class TestHomePage(unittest.TestCase):
         self.assertTrue((dialogs[0].get("aria-label") or "").strip(), "dialog needs a name")
         self.assertIn(f'src="{full_photo}"', self.source_between('id="photo-dialog"', "</dialog>"))
         self.assertIn('aria-label="Close the photo"', self.source_between('id="photo-dialog"', "</dialog>"))
+
+    def test_website_link_and_qr_code_sit_under_the_photo(self) -> None:
+        """A link to amnuay.net and a small QR code that opens a big one, both inside the portrait block."""
+        block = self.source_between('class="portrait-block"', 'class="site-card"')
+        self.assertIn('class="portrait-link"', block, "the photo comes first in the block")
+        card = self.source_between('class="site-card"', "</div>")
+        self.assertIn('href="https://amnuay.net"', card)
+        self.assertIn('data-zoom-dialog="qr-dialog"', card)
+        self.assertIn('src="images/qr-amnuay-net.svg"', card)
+        dialog = self.source_between('id="qr-dialog"', "</dialog>")
+        self.assertIn('src="images/qr-amnuay-net.svg"', dialog)
+        self.assertIn('aria-label="Close the QR code"', dialog)
+        self.assertIn('aria-label="QR code for amnuay.net"', self.source_between('<dialog id="qr-dialog"', ">"))
+
+    def test_every_zoom_link_names_a_dialog_that_exists(self) -> None:
+        dialog_ids = {d.get("id") for d in self.page.find("dialog")}
+        zoom_links = [a for a in self.page.find("a") if a.get("data-zoom-dialog")]
+        self.assertEqual(len(zoom_links), 2)
+        for link in zoom_links:
+            with self.subTest(link=link.get("href")):
+                self.assertIn(link.get("data-zoom-dialog"), dialog_ids)
+                self.assertTrue((REPO_ROOT / (link.get("href") or "")).is_file())
 
     def test_full_photo_has_no_hidden_metadata(self) -> None:
         """EXIF (camera and location data) is removed before publishing a photo."""
