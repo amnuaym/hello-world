@@ -363,7 +363,8 @@ class TestWorkExperience(unittest.TestCase):
     def test_fwd_tags_requested_by_owner(self) -> None:
         role = self.source.split("Head of Back-end Solutions, Technology Division</h3>")[1].split("</ul>")[0]
         for tag in ("Core Life Insurance", "Document Management System", "Payment system", "Workflow",
-                    "QA COE", "BA", "PM", "Digital transformation"):
+                    "QA COE", "BA", "PM", "Digital transformation",
+                    "Real-time data service", "SSOT", "EA", "TDD", "DDD"):
             with self.subTest(tag=tag):
                 self.assertIn(f"<li>{tag}</li>", role)
 
