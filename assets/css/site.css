@@ -143,7 +143,8 @@ p { margin: 0 0 1em; }
 .hero h1 { font-size: var(--step-4); font-weight: 600; margin-bottom: 1.25rem; }
 .hero h1 .name { color: var(--jade); }
 
-.hero .lead { font-size: var(--step-1); color: var(--body); max-width: 40ch; }
+.hero .lead { font-size: var(--step-1); color: var(--body); max-width: 46ch; }
+.hero .lead-more { color: var(--body); max-width: 56ch; margin-top: 1rem; }
 
 .portrait {
 	width: clamp(160px, 22vw, 260px); aspect-ratio: 4 / 5; height: auto;
