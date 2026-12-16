@@ -1,6 +1,6 @@
 # hello-world: Amnuay's personal website
 
-Welcome! This repository holds my personal website: a single page that collects my portfolio, interests and hobbies. It keeps growing over time, so some parts are still a work in progress.
+Welcome! This repository holds my personal website: a home page with my portfolio, work experience, blog, about and contact sections, plus blog posts. It keeps growing over time, so some parts are still a work in progress.
 
 - **Live site:** <https://amnuaym.github.io/hello-world/> (GitHub Pages gives a project site the address `<owner>.github.io/<repository>`, see [GitHub Docs: What is GitHub Pages?](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages))
 - **Source code:** <https://github.com/amnuaym/hello-world>
@@ -27,12 +27,18 @@ Welcome! This repository holds my personal website: a single page that collects 
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | The whole website: one page with Intro, Portfolio, Blog, About Me and Contact sections. |
-| `assets/css/`, `assets/sass/` | Styles (Cascading Style Sheets, CSS) and their Syntactically Awesome Style Sheets (Sass) source. |
-| `assets/js/` | Scripts (JavaScript) for scrolling, the side menu and screen-size breakpoints. |
+| `index.html` | The home page: Intro, career path, Portfolio, Work Experience, Blog, About and Contact sections. |
+| `blog/` | Blog posts, each with its sources listed at the end. |
+| `assets/css/site.css` | The site's styles (Cascading Style Sheets, CSS). Colours and font weights are set once at the top. `main.css` and `assets/sass/` are the old template styles, kept but no longer used. |
+| `assets/js/contact.js`, `assets/js/site.js` | Scripts (JavaScript) for the contact form: it opens the visitor's mail app with the message filled in. |
+| `assets/js/zoom-dialog.js` | Opens the full profile photo and the big QR code in a dialog. Without JavaScript they are plain links. |
+| `blog/private.html`, `blog/private/posts.enc.json`, `assets/js/private-vault.js`, `assets/js/private-blog-page.js` | Private notes. The posts are stored encrypted and are decrypted in the visitor's browser with the password, which is never sent or stored. |
+| `tools/encrypt-private-blog.js` | Encrypts the private posts: `node tools/encrypt-private-blog.js posts.json blog/private/posts.enc.json < password.txt`. Keep `posts.json` (plain text) and the password **outside** this public repository. |
+| `tools/qr_svg.py` | Makes the QR code image with only the Python standard library. To remake it: `python3 tools/qr_svg.py "https://amnuay.net" images/qr-amnuay-net.svg` |
+| `assets/js/scroll-fade.js`, `assets/js/scroll-fade-page.js` | Scroll fade: each section is fully shown in the middle of the screen and fades as it moves away. Off for visitors who prefer reduced motion. The other files in `assets/js/` belong to the old template and are no longer used. |
 | `images/` | Photos and pictures used on the page. |
 | `00 Backup/` | Older versions of files. Each backup name ends with the date and time it was saved, as `YYYYMMDD.HHMM`. |
-| `tests/` | Automatic checks written in plain Python (standard library only, no extra packages). |
+| `tests/` | Automatic checks in plain Python and Node.js, using only their standard libraries (no extra packages). |
 | `.github/workflows/static.yml` | The GitHub Actions workflow that publishes the site. |
 | `RELEASE_NOTES.md` | What changed in each release. |
 | `README.txt` | The original notes from the "Prologue" template by HTML5 UP. |
@@ -55,6 +61,7 @@ Every push to the `master` branch runs the workflow in `.github/workflows/static
 
    ```bash
    python3 -m unittest discover -s tests
+   node --test tests/*.test.js
    ```
 
 4. **Check the page** against the [design checklist](#design-checklist-before-each-change) below.
@@ -78,9 +85,9 @@ These notes explain the ideas this site follows. Each point links to the origina
 - **Flexible images**: `max-width: 100%`, plus `srcset` and `sizes` so small screens download smaller pictures.
 - **Relative units** such as `rem` and `%` for text and spacing.
 
-**On this site.** The "Prologue" template already changes its layout at several screen widths (see `assets/js/breakpoints.min.js` and `assets/sass/`). The side menu collapses on small screens.
+**On this site.** `assets/css/site.css` uses CSS Grid and Flexbox with breakpoints at 900 and 640 pixels. On phones the cards, the work experience timeline and the career path stack into one column.
 
-**Suggestion.** The current viewport tag has `user-scalable=no`. MDN warns that this "prevents people experiencing low vision conditions from being able to read and understand page content" ([MDN: viewport meta tag](https://developer.mozilla.org/en-US/docs/Web/HTML/Viewport_meta_tag)). Removing it lets visitors zoom.
+**Done.** The viewport tag no longer has `user-scalable=no`, which MDN warns "prevents people experiencing low vision conditions from being able to read and understand page content" ([MDN: viewport meta tag](https://developer.mozilla.org/en-US/docs/Web/HTML/Viewport_meta_tag)). Visitors can zoom.
 
 ### HTML5 and meaningful structure
 
@@ -100,11 +107,11 @@ These notes explain the ideas this site follows. Each point links to the origina
 
 **Why it matters.** Screen readers, search engines and browser "reader" modes all use these elements to understand the page ([MDN: HTML, a good basis for accessibility](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Accessibility/HTML)).
 
-**Suggestions for this site:**
+**Done on this site:**
 
-- Add the page language to the root element, for example `<html lang="en">` ([MDN: `lang` attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/lang)).
-- Wrap the main content in `<main>`, and use `<article>` for each blog post.
-- Add a short `<meta name="description">` so search results show a good summary ([MDN: `<meta name>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name)).
+- The page language is set on the root element: `<html lang="en">` ([MDN: `lang` attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/lang)).
+- The main content is wrapped in `<main>`, and each blog post uses `<article>`.
+- Every page has a short `<meta name="description">` so search results show a good summary ([MDN: `<meta name>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name)).
 
 ### Usability
 
@@ -123,8 +130,8 @@ These notes explain the ideas this site follows. Each point links to the origina
 
 **What this means for a personal site:**
 
-- The side menu highlights the section you are reading (heuristic 1).
-- Menu names are plain words: Intro, Portfolio, Blog, About Me, Contact (heuristic 2).
+- The top menu stays visible on larger screens, so visitors always know where they can go (heuristic 1).
+- Menu names are plain words: Portfolio, Experience, Blog, About, Contact (heuristic 2).
 - Every page part uses the same fonts, colors and button styles (heuristic 4).
 - Show only what helps the visitor; remove leftover demo text and placeholder links such as `href="#"` (heuristic 8).
 - Make contact easy to find from every screen size.
@@ -141,7 +148,7 @@ These notes explain the ideas this site follows. Each point links to the origina
 - **Keyboard use:** every link and button must work with the Tab and Enter keys, and show a visible focus outline.
 - **Language:** set `lang` on `<html>` so screen readers use the right voice.
 
-**Suggestion for this site.** Most portfolio images and the profile photo have `alt=""` now. The photo and project pictures carry meaning, so they should get short descriptions.
+**On this site.** The profile photo has a short description, icons are marked as decorative, and the colours were checked against the 4.5:1 contrast rule (the tests check this too). Text uses only regular (400), medium (500) and semibold (600) weights so it stays easy to read.
 
 ### Speed and performance
 
@@ -173,15 +180,15 @@ Use this list before opening a pull request:
 - [ ] Text has enough color contrast (4.5:1 for normal text).
 - [ ] All links work; no placeholder `href="#"` links remain.
 - [ ] Everything can be reached and used with the keyboard only.
-- [ ] Tests pass: `python3 -m unittest discover -s tests`.
+- [ ] Tests pass: `python3 -m unittest discover -s tests` and `node --test tests/*.test.js`.
 
 ---
 
 ## Credits and licenses
 
-- **Template:** "Prologue" by [HTML5 UP](https://html5up.net), free to use under the Creative Commons Attribution 3.0 license (see `LICENSE.txt` and `README.txt`).
-- **Icons:** [Font Awesome](https://fontawesome.com).
-- **Scripts:** jQuery, Scrollex and Responsive Tools, as listed in `README.txt`.
+- **Design:** custom design in `assets/css/site.css` (2026). The earlier "Prologue" template by [HTML5 UP](https://html5up.net) is still in the repository under the Creative Commons Attribution 3.0 license (see `LICENSE.txt` and `README.txt`), but the pages no longer use it.
+- **Icons:** social icons from [Font Awesome Free](https://fontawesome.com/license/free) 6.5.0 (Creative Commons Attribution 4.0), copied into the page as inline SVG (Scalable Vector Graphics).
+- **Scripts:** the pages use only the site's own scripts. jQuery, Scrollex and Responsive Tools from the old template are still in `assets/js/` but not loaded.
 - **Repository license:** GNU General Public License version 3 (see `LICENSE`).
 
 Thanks for visiting. Enjoy!

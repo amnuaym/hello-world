@@ -1,0 +1,15 @@
+{
+	"format": "amnuay-private-blog",
+	"version": 1,
+	"kdf": {
+		"name": "PBKDF2",
+		"hash": "SHA-256",
+		"iterations": 600000,
+		"salt": "l3rhEF9xw+jW6XF8BAXj8w=="
+	},
+	"cipher": {
+		"name": "AES-GCM",
+		"iv": "3rY+vgREDDTVLNo8"
+	},
+	"data": "gUlNeqFJIRZJBopyUO3wkl/lBQllgypTxBN9fJRlpwVYETk0Ilpb5CqAVs5eqMaoBuJo4RO0xNjGfk7NK0m1ifrIiRZzQuGiWMB8NAKXGSWdhKFe7IBRRuKpdHqUgcJ7DNGz92WiF6TovIaqqhIDkaz8LO/10FDLqOYCjtMDjPrArGw392iXE3juQuACcW0V91MgeRLBZdFekFwXNidWuw+oSXrygYTBdk2sN7Sd2c5QWi6870t+yh7FoF29mWFrJby/aLU3QT4mGkykife7IAPPrdiNT/3cGrRwwAD1+n4uNJn5GjO9Lm4QlAUWkuJheW42Emzci1VrLWSEtTdUV9IYnoDUR4xXYd5AeC6Q+pq0fwLO5ENilupOkU7nMrxuqWgFjqjRxgBoSwODdw6T4X32GWM="
+}

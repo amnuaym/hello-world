@@ -230,7 +230,62 @@ class TestHomePage(unittest.TestCase):
         self.assertEqual(len(forms), 1)
         self.assertRegex(forms[0].get("data-recipient") or "", r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
         scripts = [s.get("src") for s in self.page.find("script")]
-        self.assertEqual(scripts, ["assets/js/contact.js", "assets/js/site.js"])
+        self.assertEqual(scripts, [
+            "assets/js/contact.js", "assets/js/site.js",
+            "assets/js/scroll-fade.js", "assets/js/scroll-fade-page.js",
+            "assets/js/zoom-dialog.js",
+        ])
+
+    def test_portrait_opens_the_full_photo(self) -> None:
+        """The portrait links to the full photo (works without JavaScript) and a dialog shows it."""
+        links = [a for a in self.page.find("a") if "portrait-link" in (a.get("class") or "").split()]
+        self.assertEqual(len(links), 1)
+        full_photo = links[0].get("href") or ""
+        self.assertEqual(full_photo, "images/profile-full.jpg")
+        target = REPO_ROOT / full_photo
+        self.assertTrue(target.is_file(), f"{full_photo} is missing")
+        self.assertLess(target.stat().st_size, 400_000, "keep the full photo small enough to load quickly")
+        self.assertEqual(target.read_bytes()[:3], b"\xff\xd8\xff", "full photo must be a JPEG")
+
+        dialogs = [d for d in self.page.find("dialog") if d.get("id") == "photo-dialog"]
+        self.assertEqual(len(dialogs), 1)
+        self.assertTrue((dialogs[0].get("aria-label") or "").strip(), "dialog needs a name")
+        self.assertIn(f'src="{full_photo}"', self.source_between('id="photo-dialog"', "</dialog>"))
+        self.assertIn('aria-label="Close the photo"', self.source_between('id="photo-dialog"', "</dialog>"))
+
+    def test_website_link_and_qr_code_sit_under_the_photo(self) -> None:
+        """A link to amnuay.net and a small QR code that opens a big one, both inside the portrait block."""
+        block = self.source_between('class="portrait-block"', 'class="site-card"')
+        self.assertIn('class="portrait-link"', block, "the photo comes first in the block")
+        card = self.source_between('class="site-card"', "</div>")
+        self.assertIn('href="https://amnuay.net"', card)
+        self.assertIn('data-zoom-dialog="qr-dialog"', card)
+        self.assertIn('src="images/qr-amnuay-net.svg"', card)
+        dialog = self.source_between('id="qr-dialog"', "</dialog>")
+        self.assertIn('src="images/qr-amnuay-net.svg"', dialog)
+        self.assertIn('aria-label="Close the QR code"', dialog)
+        self.assertIn('aria-label="QR code for amnuay.net"', self.source_between('<dialog id="qr-dialog"', ">"))
+
+    def test_every_zoom_link_names_a_dialog_that_exists(self) -> None:
+        dialog_ids = {d.get("id") for d in self.page.find("dialog")}
+        zoom_links = [a for a in self.page.find("a") if a.get("data-zoom-dialog")]
+        self.assertEqual(len(zoom_links), 2)
+        for link in zoom_links:
+            with self.subTest(link=link.get("href")):
+                self.assertIn(link.get("data-zoom-dialog"), dialog_ids)
+                self.assertTrue((REPO_ROOT / (link.get("href") or "")).is_file())
+
+    def test_full_photo_has_no_hidden_metadata(self) -> None:
+        """EXIF (camera and location data) is removed before publishing a photo."""
+        data = (REPO_ROOT / "images" / "profile-full.jpg").read_bytes()
+        self.assertNotIn(b"Exif\x00\x00", data)
+
+    @staticmethod
+    def source_between(start: str, end: str) -> str:
+        """Return the raw index.html text from start up to the first end after it."""
+        source = (REPO_ROOT / "index.html").read_text(encoding="utf-8")
+        begin = source.index(start)
+        return source[begin:source.index(end, begin)]
 
     def test_form_fields_have_labels(self) -> None:
         label_targets = {t.get("for") for t in self.page.find("label")}
@@ -253,6 +308,39 @@ class TestBlogPosts(unittest.TestCase):
                 self.assertIn("Sources", page.text)
                 external = [a.get("href") for a in page.find("a") if (a.get("href") or "").startswith("https://")]
                 self.assertGreaterEqual(len(external), 2)
+
+
+class TestPrivateBlogPage(unittest.TestCase):
+    """The private notes page: encrypted content, labelled password field, hidden from search."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.path = REPO_ROOT / "blog" / "private.html"
+        cls.page = parse_page(cls.path)
+        cls.source = cls.path.read_text(encoding="utf-8")
+
+    def test_home_page_links_to_the_private_notes(self) -> None:
+        hrefs = {a.get("href") for a in parse_page(REPO_ROOT / "index.html").find("a")}
+        self.assertIn("blog/private.html", hrefs)
+
+    def test_page_is_kept_out_of_search_engines(self) -> None:
+        self.assertEqual(self.page.meta("robots"), "noindex, nofollow")
+
+    def test_password_field_is_labelled_and_masked(self) -> None:
+        fields = [i for i in self.page.find("input") if i.get("id") == "private-password"]
+        self.assertEqual(len(fields), 1)
+        self.assertEqual(fields[0].get("type"), "password")
+        self.assertIn("private-password", {label.get("for") for label in self.page.find("label")})
+
+    def test_page_holds_no_post_text_and_loads_the_scripts_in_order(self) -> None:
+        self.assertNotIn("Welcome to my private notes", self.source)
+        scripts = [s.get("src") for s in self.page.find("script")]
+        self.assertEqual(scripts, ["../assets/js/private-vault.js", "../assets/js/private-blog-page.js"])
+
+    def test_encrypted_file_exists_and_plain_text_is_not_in_the_repository(self) -> None:
+        self.assertTrue((REPO_ROOT / "blog" / "private" / "posts.enc.json").is_file())
+        plain_text_copies = [p for p in REPO_ROOT.rglob("posts.json") if ".git" not in p.parts]
+        self.assertEqual(plain_text_copies, [], "plain-text private posts must stay out of the public repository")
 
 
 class TestHelpers(unittest.TestCase):
@@ -293,6 +381,159 @@ class TestHelpers(unittest.TestCase):
             resolve_local_target("index.html", "#a")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             resolve_local_target(REPO_ROOT / "index.html", None)  # type: ignore[arg-type]
+
+
+class TestWorkExperience(unittest.TestCase):
+    """The Work Experience timeline built from the CV."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.source = (REPO_ROOT / "index.html").read_text(encoding="utf-8")
+        cls.page = parse_page(REPO_ROOT / "index.html")
+
+    def test_section_exists_and_is_in_navigation(self) -> None:
+        self.assertIn("experience", self.page.ids())
+        self.assertIn("#experience", {a.get("href") for a in self.page.find("a")})
+
+    def test_every_role_has_dates_title_company_summary_and_tags(self) -> None:
+        jobs = self.source.split('<li class="job">')[1:]
+        self.assertEqual(len(jobs), 11)
+        for job in jobs:
+            entry = job.split("</li>\n\t\t\t\t\t<li class=\"job\">")[0]
+            with self.subTest(entry=entry[:80]):
+                self.assertRegex(entry, r'<p class="when"[^>]*>(?:[A-Za-z]{3} )?\d{4}')
+                self.assertRegex(entry, r"<h3>[^<]{5,}</h3>")
+                self.assertRegex(entry, r'<p class="org">[^<]{3,}</p>')
+                summary = entry.split('<p class="summary">')[1].split("</p>")[0]
+                sentences = [s for s in summary.replace("e.g.", "eg").split(". ") if s.strip()]
+                self.assertTrue(2 <= len(sentences) <= 3, f"expected 2-3 sentences, got {len(sentences)}")
+                self.assertGreaterEqual(entry.count("<li>"), 2, "expected at least two tags")
+
+    def test_roles_are_newest_first(self) -> None:
+        import re
+        starts = [int(y) for y in re.findall(r'<p class="when"[^>]*>(?:[A-Za-z]{3} )?(\d{4})', self.source)]
+        self.assertEqual(len(starts), 11)
+        self.assertEqual(starts, sorted(starts, reverse=True))
+
+    def test_group_cto_tags_requested_by_owner(self) -> None:
+        cto = self.source.split("Group Chief Technology Officer</h3>")[1].split("</ul>")[0]
+        for tag in ("DevSecOps", "SEC RLA", "ISO 27001", "IT Audit", "Risk Assessment", "BCP", "IT Governance", "IFRS17",
+                    "CRM", "Core Life Insurance", "Core Non-life Insurance",
+                    "Acting CEO", "Acting BOD"):
+            with self.subTest(tag=tag):
+                self.assertIn(f"<li>{tag}</li>", cto)
+        self.assertNotIn("<li>DevOps</li>", self.source)
+
+    def test_accenture_tags_requested_by_owner(self) -> None:
+        role = self.source.split("Technology Delivery Lead</h3>")[1].split("</ul>")[0]
+        for tag in ("Consulting", "iOS Native App", "Agile SDLC", "Mobile banking"):
+            with self.subTest(tag=tag):
+                self.assertIn(f"<li>{tag}</li>", role)
+
+    def test_nri_tags_requested_by_owner(self) -> None:
+        role = self.source.split("Manager, Solutions Consulting Division</h3>")[1].split("</ul>")[0]
+        for tag in ("Consulting", "ISO 27001", "Project Management", "Agile Methodology"):
+            with self.subTest(tag=tag):
+                self.assertIn(f"<li>{tag}</li>", role)
+
+    def test_bumrungrad_tags_requested_by_owner(self) -> None:
+        role = self.source.split("Associate Division Director, IT Operations</h3>")[1].split("</ul>")[0]
+        for tag in ("Endpoint Management", "Operation Management"):
+            with self.subTest(tag=tag):
+                self.assertIn(f"<li>{tag}</li>", role)
+
+    def test_axa_tags_requested_by_owner(self) -> None:
+        role = self.source.split("Head of IT and CISO</h3>")[1].split("</ul>")[0]
+        for tag in ("AS400", "Claim management", "Marine insurance", "Core Non-life Insurance"):
+            with self.subTest(tag=tag):
+                self.assertIn(f"<li>{tag}</li>", role)
+
+    def test_fwd_tags_requested_by_owner(self) -> None:
+        role = self.source.split("Head of Back-end Solutions, Technology Division</h3>")[1].split("</ul>")[0]
+        for tag in ("Core Life Insurance", "Document Management System", "Payment system", "Workflow",
+                    "QA COE", "BA", "PM", "Digital transformation",
+                    "Real-time data service", "SSOT", "EA", "TDD", "DDD"):
+            with self.subTest(tag=tag):
+                self.assertIn(f"<li>{tag}</li>", role)
+
+    def test_certifications_sit_under_the_role_held_when_earned(self) -> None:
+        import re
+        jobs = self.source.split('<li class="job">')[1:]
+        found = {}
+        for job in jobs:
+            when = re.search(r'<p class="when"[^>]*>(?:[A-Za-z]{3} )?(\d{4})(?: &mdash; (?:[A-Za-z]{3} )?(\d{4}))?', job)
+            start, end = int(when.group(1)), int(when.group(2) or when.group(1))
+            cert_lists = re.findall(r'<ul class="certs"[^>]*>(.*?)</ul>', job, re.S)
+            certs = re.findall(r'<li>([^<]+?) <span class="yr">(\d{4})</span></li>', "".join(cert_lists))
+            for name, year in certs:
+                with self.subTest(cert=name):
+                    self.assertTrue(start <= int(year) <= end, f"{name} ({year}) outside {start}-{end}")
+                    found[name] = year
+        for name in ("LOMA ACS", "AWS Certified Cloud Practitioner", "ITIL Foundation",
+                     "Cisco CCIE Routing and Switching", "Cisco CCNA"):
+            with self.subTest(expected=name):
+                self.assertIn(name, found)
+        self.assertEqual(len(found), 18)
+
+    def test_no_private_contact_details_from_cv(self) -> None:
+        self.assertNotIn("+66", self.source)
+        self.assertNotIn("yahoo.com", self.source)
+
+
+class TestDesignTokens(unittest.TestCase):
+    """Light theme colours and readable font weights requested by the owner."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.css = (REPO_ROOT / "assets" / "css" / "site.css").read_text(encoding="utf-8")
+
+    def test_requested_palette(self) -> None:
+        for token in ("--mist: #F8FAFC;", "--paper: #FFFFFF;", "--line: #E2E8F0;",
+                      "--ink: #0F172A;", "--body: #334155;", "--slate: #475569;"):
+            with self.subTest(token=token):
+                self.assertIn(token, self.css)
+
+    def test_no_thin_or_extra_bold_weights(self) -> None:
+        import re
+        weights = {int(w) for w in re.findall(r"font-weight:\s*(\d{3})", self.css)}
+        self.assertTrue(weights, "expected explicit font weights")
+        self.assertTrue(weights <= {400, 500, 600}, f"unexpected weights: {sorted(weights)}")
+
+    def test_text_colours_meet_wcag_aa_contrast(self) -> None:
+        pairs = (("#0F172A", "#F8FAFC"), ("#334155", "#F8FAFC"), ("#475569", "#F8FAFC"),
+                 ("#475569", "#FFFFFF"), ("#0B6E5F", "#F8FAFC"), ("#08574B", "#E1EFEC"), ("#FFFFFF", "#0B6E5F"))
+        for fg, bg in pairs:
+            with self.subTest(fg=fg, bg=bg):
+                self.assertGreaterEqual(contrast_ratio(fg, bg), 4.5)
+
+    def test_contrast_ratio_edge_cases(self) -> None:
+        self.assertAlmostEqual(contrast_ratio("#000000", "#FFFFFF"), 21.0, places=2)
+        self.assertAlmostEqual(contrast_ratio("#777777", "#777777"), 1.0, places=5)
+        for bad in ("#FFF", "000000", "#GGGGGG", "", None):
+            with self.subTest(bad=bad):
+                with self.assertRaises((TypeError, ValueError)):
+                    contrast_ratio(bad, "#FFFFFF")  # type: ignore[arg-type]
+
+
+def contrast_ratio(foreground: str, background: str) -> float:
+    """
+    WCAG 2.x contrast ratio between two #RRGGBB colours.
+
+    Raises:
+        TypeError: if a colour is not a string.
+        ValueError: if a colour is not in #RRGGBB form.
+    """
+    def luminance(colour: str) -> float:
+        if not isinstance(colour, str):
+            raise TypeError("colour must be a string")
+        if len(colour) != 7 or not colour.startswith("#"):
+            raise ValueError(f"colour must look like #RRGGBB, got {colour!r}")
+        channels = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+    lighter, darker = sorted((luminance(foreground), luminance(background)), reverse=True)
+    return (lighter + 0.05) / (darker + 0.05)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,61 @@
+# Release Notes
+
+## Version 1.3.0 (2026-12-16)
+
+### Summary
+New profile photo, a lighter and easier-to-read colour scheme, and a Work Experience timeline built from the June 2026 CV (curriculum vitae).
+
+### Changes
+- **Profile photo**: `images/profile.jpg` (640 x 800, cropped from the new photo). The link preview image `images/og-card.jpg` uses it too.
+- **Colours**: page `#F8FAFC`, cards `#FFFFFF`, borders `#E2E8F0`, headings `#0F172A`, body text `#334155`, dates and metadata `#475569`.
+- **Font weights**: 400 for body text, 500 for labels and dates, 600 for headings and job titles. No thin or extra-bold weights.
+- **Work Experience section**: 11 roles from 2000 to 2026, newest first. Dates on the left (about 25%), title, company, a 2 to 3 sentence summary and pill tags on the right (about 75%). Stacks on mobile. Hover gives a light tint and border without fading other entries. Phone number and personal email from the CV are not shown.
+- **About**: updated to 25 years of experience, as stated in the CV.
+- **Certifications**: 18 certifications from the CV, each shown under the role held when it was earned, with its year. Training courses without a certification are not listed.
+- **Tags and summaries**: refined from the owner's review comments on the preview.
+- **Tests**: added checks for the timeline, the colour tokens, font weights and WCAG (Web Content Accessibility Guidelines) AA contrast.
+
+## Version 1.2.0 (2026-12-15)
+
+### Summary
+A full redesign of the website, plus fixes for the issues found in the review.
+
+### Changes
+- **New design** (`assets/css/site.css`): top navigation bar instead of the sidebar (which covered the page content), a cool mist and jade colour palette that meets WCAG (Web Content Accessibility Guidelines) AA contrast, and a "My path so far" career line as the signature element. No web fonts, jQuery or icon CDN (content delivery network) are needed any more.
+- **Contact form** opens the visitor's mail app with the name, email and message filled in (`assets/js/contact.js` for the logic, `assets/js/site.js` for the page). Clear messages appear next to fields that need fixing.
+- **Blog**: wrote both posts (`blog/post-1.html`, `blog/post-2.html`) with linked sources, and fixed the links (they started with `/`, which breaks on GitHub Pages project sites).
+- **Portfolio**: replaced the template stock photos with icon cards and a one-line description for each area.
+- **Text fixes**: "most of of", "Parttime", placeholder Latin text, clearer page title.
+- **Accessibility**: zoom allowed again, every image has a description, page language declared, form labels, skip link, visible keyboard focus, reduced motion respected.
+- **Search and link previews**: meta description and Open Graph tags on every page, and a new 57 KB preview image (`images/og-card.jpg`) instead of the 1.7 MB `og.png`.
+- **Photo**: `images/portrait.jpg` is `MyPic.png` cropped to remove its built-in shadow. The original is unchanged.
+- **Backups**: previous versions are in `00 Backup/` with a YYYYMMDD.HHMM suffix.
+- **Tests**: `tests/contact.test.js` (Node.js built-in test runner) and `tests/test_site_pages.py` (Python standard library). Run `node --test tests/*.test.js` and `python3 -m unittest discover -s tests`.
+
+## Version 1.1.1 (2026-12-15)
+
+### Summary
+Removed the X (formerly Twitter) link from the social media list in the sidebar.
+
+### Changes
+- **index.html**: Removed the X link. LinkedIn, GitHub, Facebook and Email stay.
+- **Backup**: The previous page is kept as `00 Backup/index 20261215.1429.html`.
+- **Tests**: Added `tests/test_social_links.py` (Python standard library only). It reads the real page and checks that no X / Twitter link is left and that the other four links are still there, plus edge cases and error handling.
+
+## Version 1.1.0 (2026-11-04)
+
+### Summary
+This release implements repository security protection by establishing a comprehensive Git Ignore rule set to prevent unintentional leakage of sensitive credentials, private keys, environment files, and system clutter. It also adds a rigorous, zero-dependency unit test suite to continuously verify security exclusion rules.
+
+### Features Added
+- **Security Git Ignore Configuration**: Added a comprehensive `.gitignore` ([`.gitignore`](file:///D:/GitHub/hello-world/.gitignore)) covering:
+  - Environment and secret configuration files (`.env`, `.env.*`, `secrets*`, `credentials*`)
+  - Cryptographic private keys and certificates (`*.key`, `*.pem`, `*.pfx`, `id_rsa*`, `id_ed25519*`)
+  - Authentication tokens and cloud credential directories (`*.token`, `*.jwt`, `.aws/`, `.gcloud/`, `.azure/`)
+  - Operating system clutter (Microsoft Windows `Thumbs.db`, `desktop.ini`, Apple macOS `.DS_Store`)
+  - Integrated Development Environment (IDE) files (`.vscode/`, `.idea/`, swap files)
+  - Diagnostic logs, process crash dumps, and temporary backup files (`*.log`, `*.dmp`, `*.bak`, `*.tmp`)
+  - Dependency caches and build directories (`node_modules/`, `dist/`, `build/`, `.sass-cache/`)
+  - Database stores and dump exports (`*.sqlite`, `*.db`, `*.sql`)
+- **Automated Security Unit Tests**: Implemented an automated test suite in pure Python 3 standard library ([`tests/test_gitignore_security.py`](file:///D:/GitHub/hello-world/tests/test_gitignore_security.py)) with zero external dependencies, validating real Git ignore logic across insecure patterns, edge cases, negative tests for public assets, and error handling.
+- **Repository Document Review**: Completed a thorough security audit of all repository documents, including [`README.md`](file:///D:/GitHub/hello-world/README.md), [`README.txt`](file:///D:/GitHub/hello-world/README.txt), [`LICENSE`](file:///D:/GitHub/hello-world/LICENSE), [`LICENSE.txt`](file:///D:/GitHub/hello-world/LICENSE.txt), [`00 Backup/`](file:///D:/GitHub/hello-world/00%20Backup), and GitHub workflow definitions.

@@ -1,5 +1,24 @@
 # Release Notes
 
+## Version 1.3.0 (2026-12-16)
+
+### Summary
+New profile photo, a lighter and easier-to-read colour scheme, and a Work Experience timeline built from the June 2026 CV (curriculum vitae).
+
+### Changes
+- **Profile photo**: `images/profile.jpg` (640 x 800, cropped from the new photo). The link preview image `images/og-card.jpg` uses it too.
+- **Colours**: page `#F8FAFC`, cards `#FFFFFF`, borders `#E2E8F0`, headings `#0F172A`, body text `#334155`, dates and metadata `#475569`.
+- **Font weights**: 400 for body text, 500 for labels and dates, 600 for headings and job titles. No thin or extra-bold weights.
+- **Work Experience section**: 11 roles from 2000 to 2026, newest first. Dates on the left (about 25%), title, company, a 2 to 3 sentence summary and pill tags on the right (about 75%). Stacks on mobile. Hover gives a light tint and border without fading other entries. Phone number and personal email from the CV are not shown.
+- **About**: updated to 25 years of experience, as stated in the CV.
+- **Certifications**: 18 certifications from the CV, each shown under the role held when it was earned, with its year. Training courses without a certification are not listed.
+- **Tags and summaries**: refined from the owner's review comments on the preview.
+- **Scroll fade**: as you scroll, each block of content (a heading area, a card, a job, a blog post) is fully shown when it reaches the middle of the screen and fades towards transparent as it moves away. Tall sections such as Portfolio and Work Experience fade piece by piece, so they fade too. Section backgrounds stay solid. It is turned off for visitors who ask their device for reduced motion, a section with keyboard focus is always fully shown, and printing shows everything. Logic in `assets/js/scroll-fade.js` (pure functions, unit tested), page wiring in `assets/js/scroll-fade-page.js`.
+- **Photo zoom**: selecting the profile photo opens the full, uncropped photo (`images/profile-full.jpg`, 1200 x 1600, camera data removed) over the page. Close it with the X button, the Escape key, or a click anywhere. The full photo downloads in the background once the page has loaded (or as soon as the pointer or keyboard reaches the portrait), so it shows at once; skipped when the browser's data saver is on. Without JavaScript the photo is a plain link to the full picture. Logic in `assets/js/zoom-dialog.js`.
+- **Website link and QR code**: under the photo, a link to amnuay.net and a small QR code that opens a big, scannable QR code in the same kind of dialog. The QR code (`images/qr-amnuay-net.svg`) is made by `tools/qr_svg.py`, a QR code maker that uses only the Python standard library (byte mode, error correction level M, versions 1 to 10). It was checked with the independent ZXing scanner for versions 1 to 10, and `tests/test_qr_svg.py` checks it against known values from the QR code standard.
+- **Private notes**: a password-protected area in the Blog section (`blog/private.html`). The posts are stored only in encrypted form (`blog/private/posts.enc.json`, AES-GCM with a key made from the password by PBKDF2-SHA-256 at 600,000 iterations, the OWASP recommendation). The visitor's browser decrypts them, so the password is never sent over the network and is not stored anywhere in the site or repository. The page is hidden from search engines. Logic in `assets/js/private-vault.js`, page wiring in `assets/js/private-blog-page.js`, encryption tool `tools/encrypt-private-blog.js` (Node.js built-ins only), tests in `tests/private-vault.test.js`.
+- **Tests**: added checks for the timeline, the colour tokens, font weights, WCAG (Web Content Accessibility Guidelines) AA contrast, and the scroll fade (`tests/scroll-fade.test.js`).
+
 ## Version 1.2.0 (2026-12-15)
 
 ### Summary
