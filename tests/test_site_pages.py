@@ -329,7 +329,7 @@ class TestWorkExperience(unittest.TestCase):
 
     def test_group_cto_tags_requested_by_owner(self) -> None:
         cto = self.source.split("Group Chief Technology Officer</h3>")[1].split("</ul>")[0]
-        for tag in ("DevSecOps", "SEC RLA", "ISO 27001", "IT Audit", "Risk Assessment", "BCP", "IT Governance"):
+        for tag in ("DevSecOps", "SEC RLA", "ISO 27001", "IT Audit", "Risk Assessment", "BCP", "IT Governance", "IFRS17"):
             with self.subTest(tag=tag):
                 self.assertIn(f"<li>{tag}</li>", cto)
         self.assertNotIn("<li>DevOps</li>", self.source)
