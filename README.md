@@ -30,7 +30,8 @@ Welcome! This repository holds my personal website: a home page with my portfoli
 | `index.html` | The home page: Intro, career path, Portfolio, Work Experience, Blog, About and Contact sections. |
 | `blog/` | Blog posts, each with its sources listed at the end. |
 | `assets/css/site.css` | The site's styles (Cascading Style Sheets, CSS). Colours and font weights are set once at the top. `main.css` and `assets/sass/` are the old template styles, kept but no longer used. |
-| `assets/js/contact.js`, `assets/js/site.js` | Scripts (JavaScript) for the contact form: it opens the visitor's mail app with the message filled in. The other files in `assets/js/` belong to the old template and are no longer used. |
+| `assets/js/contact.js`, `assets/js/site.js` | Scripts (JavaScript) for the contact form: it opens the visitor's mail app with the message filled in. |
+| `assets/js/scroll-fade.js`, `assets/js/scroll-fade-page.js` | Scroll fade: each section is fully shown in the middle of the screen and fades as it moves away. Off for visitors who prefer reduced motion. The other files in `assets/js/` belong to the old template and are no longer used. |
 | `images/` | Photos and pictures used on the page. |
 | `00 Backup/` | Older versions of files. Each backup name ends with the date and time it was saved, as `YYYYMMDD.HHMM`. |
 | `tests/` | Automatic checks in plain Python and Node.js, using only their standard libraries (no extra packages). |

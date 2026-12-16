@@ -230,7 +230,10 @@ class TestHomePage(unittest.TestCase):
         self.assertEqual(len(forms), 1)
         self.assertRegex(forms[0].get("data-recipient") or "", r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
         scripts = [s.get("src") for s in self.page.find("script")]
-        self.assertEqual(scripts, ["assets/js/contact.js", "assets/js/site.js"])
+        self.assertEqual(scripts, [
+            "assets/js/contact.js", "assets/js/site.js",
+            "assets/js/scroll-fade.js", "assets/js/scroll-fade-page.js",
+        ])
 
     def test_form_fields_have_labels(self) -> None:
         label_targets = {t.get("for") for t in self.page.find("label")}
