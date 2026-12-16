@@ -327,6 +327,13 @@ class TestWorkExperience(unittest.TestCase):
         self.assertEqual(len(starts), 11)
         self.assertEqual(starts, sorted(starts, reverse=True))
 
+    def test_group_cto_tags_requested_by_owner(self) -> None:
+        cto = self.source.split("Group Chief Technology Officer</h3>")[1].split("</ul>")[0]
+        for tag in ("DevSecOps", "SEC RLA", "ISO 27001", "IT Audit", "Risk Assessment", "BCP", "IT Governance"):
+            with self.subTest(tag=tag):
+                self.assertIn(f"<li>{tag}</li>", cto)
+        self.assertNotIn("<li>DevOps</li>", self.source)
+
     def test_no_private_contact_details_from_cv(self) -> None:
         self.assertNotIn("+66", self.source)
         self.assertNotIn("yahoo.com", self.source)
