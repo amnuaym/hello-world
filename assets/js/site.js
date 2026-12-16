@@ -18,13 +18,14 @@
 
 	const recipient = form.getAttribute("data-recipient") || "";
 	const status = document.getElementById("form-status");
-	const fieldNames = ["name", "email", "message"];
+	const fieldNames = ["name", "email", "subject", "message"];
 
 	/** Read the current values from the form (strings only). */
 	function readFields() {
 		return {
 			name: String(form.elements.namedItem("name").value),
 			email: String(form.elements.namedItem("email").value),
+			subject: String(form.elements.namedItem("subject").value),
 			message: String(form.elements.namedItem("message").value)
 		};
 	}

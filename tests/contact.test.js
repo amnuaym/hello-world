@@ -12,7 +12,7 @@ const { LIMITS, validateContactFields, buildMailtoLink } =
 	require(path.join(__dirname, "..", "assets", "js", "contact.js"));
 
 const RECIPIENT = "owner@example.com";
-const good = Object.freeze({ name: "Somchai", email: "somchai@example.co.th", message: "Hello there" });
+const good = Object.freeze({ name: "Somchai", email: "somchai@example.co.th", subject: "Project idea", message: "Hello there" });
 
 /** Split a mailto URL into its address and decoded query values. */
 function parseMailto(link) {
@@ -36,7 +36,7 @@ test("results are frozen (immutable)", () => {
 });
 
 test("does not change the input object", () => {
-	const input = { name: "  A  ", email: " a@b.co ", message: " hi " };
+	const input = { name: "  A  ", email: " a@b.co ", subject: " Hi ", message: " hi " };
 	const copy = { ...input };
 	validateContactFields(input);
 	buildMailtoLink(input, RECIPIENT);
@@ -44,9 +44,9 @@ test("does not change the input object", () => {
 });
 
 test("empty and whitespace-only fields are reported", () => {
-	const result = validateContactFields({ name: "   ", email: "\t", message: "\n\n" });
+	const result = validateContactFields({ name: "   ", email: "\t", subject: " \n ", message: "\n\n" });
 	assert.equal(result.valid, false);
-	assert.deepEqual(Object.keys(result.errors).sort(), ["email", "message", "name"]);
+	assert.deepEqual(Object.keys(result.errors).sort(), ["email", "message", "name", "subject"]);
 });
 
 test("bad email addresses are rejected", () => {
@@ -60,6 +60,8 @@ test("bad email addresses are rejected", () => {
 test("length limits are enforced exactly at the boundary", () => {
 	assert.equal(validateContactFields({ ...good, name: "n".repeat(LIMITS.name) }).valid, true);
 	assert.equal(validateContactFields({ ...good, name: "n".repeat(LIMITS.name + 1) }).valid, false);
+	assert.equal(validateContactFields({ ...good, subject: "s".repeat(LIMITS.subject) }).valid, true);
+	assert.equal(validateContactFields({ ...good, subject: "s".repeat(LIMITS.subject + 1) }).valid, false);
 	assert.equal(validateContactFields({ ...good, message: "m".repeat(LIMITS.message) }).valid, true);
 	assert.equal(validateContactFields({ ...good, message: "m".repeat(LIMITS.message + 1) }).valid, false);
 	const longEmail = "a".repeat(LIMITS.email) + "@example.com";
@@ -70,39 +72,47 @@ test("wrong input types throw TypeError", () => {
 	for (const bad of [null, undefined, 42, "text", [], true]) {
 		assert.throws(() => validateContactFields(bad), TypeError);
 	}
-	assert.throws(() => validateContactFields({ name: 1, email: "a@b.co", message: "x" }), TypeError);
-	assert.throws(() => validateContactFields({ name: "a", message: "x" }), TypeError);
+	assert.throws(() => validateContactFields({ name: 1, email: "a@b.co", subject: "s", message: "x" }), TypeError);
+	assert.throws(() => validateContactFields({ name: "a", subject: "s", message: "x" }), TypeError);
+	assert.throws(() => validateContactFields({ name: "a", email: "a@b.co", message: "x" }), TypeError, "subject is required");
+	assert.throws(() => validateContactFields({ ...good, subject: 7 }), TypeError);
 });
 
 test("mailto link has recipient, subject and body", () => {
 	const parts = parseMailto(buildMailtoLink(good, RECIPIENT));
 	assert.equal(parts.address, RECIPIENT);
-	assert.equal(parts.subject, "Website message from Somchai");
+	assert.equal(parts.subject, "[Website] Project idea");
 	assert.equal(parts.body, "Hello there\n\n--\nSomchai\nsomchai@example.co.th");
 	assert.deepEqual(parts.keys, ["subject", "body"]);
 });
 
 test("special characters cannot break the link apart", () => {
-	const tricky = { name: "A&B ?#=", email: "x+tag@example.com", message: "Line 1\nLine 2 & more?#สวัสดี 🎉 100%" };
+	const tricky = { name: "A&B ?#=", email: "x+tag@example.com", subject: "Q&A ?#= 100%", message: "Line 1\nLine 2 & more?#สวัสดี 🎉 100%" };
 	const link = buildMailtoLink(tricky, RECIPIENT);
 	assert.equal(/[\s#]/.test(link), false, "link must not contain raw spaces, line breaks or #");
 	const parts = parseMailto(link);
 	assert.deepEqual(parts.keys, ["subject", "body"]);
-	assert.equal(parts.subject, "Website message from A&B ?#=");
+	assert.equal(parts.subject, "[Website] Q&A ?#= 100%");
 	assert.ok(parts.body.startsWith("Line 1\nLine 2 & more?#สวัสดี 🎉 100%"));
 	assert.ok(parts.body.endsWith("x+tag@example.com"));
 });
 
 test("leading and trailing spaces are trimmed", () => {
-	const parts = parseMailto(buildMailtoLink({ name: "  Nok ", email: " nok@example.com ", message: "  hi  " }, `  ${RECIPIENT} `));
+	const parts = parseMailto(buildMailtoLink({ name: "  Nok ", email: " nok@example.com ", subject: "  Hello  ", message: "  hi  " }, `  ${RECIPIENT} `));
 	assert.equal(parts.address, RECIPIENT);
-	assert.equal(parts.subject, "Website message from Nok");
+	assert.equal(parts.subject, "[Website] Hello");
 	assert.equal(parts.body, "hi\n\n--\nNok\nnok@example.com");
 });
 
 test("invalid fields make buildMailtoLink throw RangeError", () => {
 	assert.throws(() => buildMailtoLink({ ...good, email: "nope" }, RECIPIENT), RangeError);
 	assert.throws(() => buildMailtoLink({ ...good, message: "" }, RECIPIENT), RangeError);
+	assert.throws(() => buildMailtoLink({ ...good, subject: "   " }, RECIPIENT), RangeError);
+});
+
+test("line breaks in the subject become single spaces (a mail subject is one line)", () => {
+	const parts = parseMailto(buildMailtoLink({ ...good, subject: "Line one\r\n\tLine two" }, RECIPIENT));
+	assert.equal(parts.subject, "[Website] Line one Line two");
 });
 
 test("bad recipient throws", () => {
