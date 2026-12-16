@@ -233,7 +233,37 @@ class TestHomePage(unittest.TestCase):
         self.assertEqual(scripts, [
             "assets/js/contact.js", "assets/js/site.js",
             "assets/js/scroll-fade.js", "assets/js/scroll-fade-page.js",
+            "assets/js/photo-zoom.js",
         ])
+
+    def test_portrait_opens_the_full_photo(self) -> None:
+        """The portrait links to the full photo (works without JavaScript) and a dialog shows it."""
+        links = [a for a in self.page.find("a") if "portrait-link" in (a.get("class") or "").split()]
+        self.assertEqual(len(links), 1)
+        full_photo = links[0].get("href") or ""
+        self.assertEqual(full_photo, "images/profile-full.jpg")
+        target = REPO_ROOT / full_photo
+        self.assertTrue(target.is_file(), f"{full_photo} is missing")
+        self.assertLess(target.stat().st_size, 400_000, "keep the full photo small enough to load quickly")
+        self.assertEqual(target.read_bytes()[:3], b"\xff\xd8\xff", "full photo must be a JPEG")
+
+        dialogs = [d for d in self.page.find("dialog") if d.get("id") == "photo-dialog"]
+        self.assertEqual(len(dialogs), 1)
+        self.assertTrue((dialogs[0].get("aria-label") or "").strip(), "dialog needs a name")
+        self.assertIn(f'src="{full_photo}"', self.source_between('id="photo-dialog"', "</dialog>"))
+        self.assertIn('aria-label="Close the photo"', self.source_between('id="photo-dialog"', "</dialog>"))
+
+    def test_full_photo_has_no_hidden_metadata(self) -> None:
+        """EXIF (camera and location data) is removed before publishing a photo."""
+        data = (REPO_ROOT / "images" / "profile-full.jpg").read_bytes()
+        self.assertNotIn(b"Exif\x00\x00", data)
+
+    @staticmethod
+    def source_between(start: str, end: str) -> str:
+        """Return the raw index.html text from start up to the first end after it."""
+        source = (REPO_ROOT / "index.html").read_text(encoding="utf-8")
+        begin = source.index(start)
+        return source[begin:source.index(end, begin)]
 
     def test_form_fields_have_labels(self) -> None:
         label_targets = {t.get("for") for t in self.page.find("label")}

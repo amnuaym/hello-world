@@ -152,6 +152,31 @@ p { margin: 0 0 1em; }
 	box-shadow: 10px 10px 0 var(--jade-tint);
 }
 
+/* Photo zoom: the portrait is a link to the full photo, shown in a dialog by photo-zoom.js. */
+.portrait-link { display: block; border-radius: 14px; cursor: zoom-in; }
+.portrait-link .portrait { display: block; transition: transform 0.2s ease; }
+.portrait-link:hover .portrait { transform: scale(1.02); }
+
+.photo-dialog {
+	padding: 0; border: 0; background: transparent; overflow: visible;
+	max-width: min(92vw, 720px); max-height: 92vh;
+}
+.photo-dialog::backdrop { background: rgb(15 23 42 / 0.82); }
+.photo-dialog[open] { animation: photo-zoom-in 0.22s ease-out; }
+.photo-dialog img {
+	display: block; width: auto; height: auto; max-width: 100%; max-height: 92vh;
+	border-radius: var(--radius); cursor: zoom-out;
+}
+.photo-close {
+	position: absolute; top: 0.6rem; right: 0.6rem;
+	display: inline-flex; align-items: center; justify-content: center;
+	width: 2.75rem; height: 2.75rem; border-radius: 999px; border: 0;
+	background: var(--paper); color: var(--ink); cursor: pointer;
+	box-shadow: 0 2px 8px rgb(15 23 42 / 0.25);
+}
+.photo-close:hover { background: var(--mist); }
+@keyframes photo-zoom-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
 
 .button {
@@ -367,4 +392,7 @@ p { margin: 0 0 1em; }
 	html { scroll-behavior: auto; }
 	.post-card, .job { transition: none; }
 	.post-card:hover { transform: none; }
+	.portrait-link .portrait { transition: none; }
+	.portrait-link:hover .portrait { transform: none; }
+	.photo-dialog[open] { animation: none; }
 }

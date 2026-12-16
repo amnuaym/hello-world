@@ -57,7 +57,10 @@
 						<a class="button ghost" href="#portfolio">See what I do</a>
 					</div>
 				</div>
-				<img class="portrait" src="images/profile.jpg" width="640" height="800" alt="Portrait of Amnuay Mekchompu in a dark suit" />
+				<!-- Without JavaScript the link opens the full photo; photo-zoom.js shows it in a dialog instead. -->
+				<a class="portrait-link" href="images/profile-full.jpg" aria-haspopup="dialog" title="Show the full photo">
+					<img class="portrait" src="images/profile.jpg" width="640" height="800" alt="Portrait of Amnuay Mekchompu in a dark suit. Select to show the full photo." />
+				</a>
 			</div>
 		</section>
 
@@ -369,6 +372,15 @@
 
 	</main>
 
+	<dialog id="photo-dialog" class="photo-dialog" aria-label="Full photo of Amnuay Mekchompu">
+		<img src="images/profile-full.jpg" width="1200" height="1600" loading="lazy" alt="Full photo of Amnuay Mekchompu in a dark suit, standing by an office window" />
+		<form method="dialog">
+			<button type="submit" class="photo-close" aria-label="Close the photo">
+				<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+			</button>
+		</form>
+	</dialog>
+
 	<footer class="site-footer">
 		<div class="wrap">
 			<p>&copy; 2026 Amnuay Mekchompu. All rights reserved.</p>
@@ -380,5 +392,6 @@
 	<script src="assets/js/site.js"></script>
 	<script src="assets/js/scroll-fade.js"></script>
 	<script src="assets/js/scroll-fade-page.js"></script>
+	<script src="assets/js/photo-zoom.js"></script>
 </body>
 </html>
