@@ -53,7 +53,8 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+/* Links within the page (menu, "Get in touch") jump straight to their section, with no scrolling animation (owner's choice). */
+html { scroll-behavior: auto; -webkit-text-size-adjust: 100%; }
 
 body {
 	margin: 0;
