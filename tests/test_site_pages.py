@@ -346,6 +346,12 @@ class TestWorkExperience(unittest.TestCase):
             with self.subTest(tag=tag):
                 self.assertIn(f"<li>{tag}</li>", role)
 
+    def test_bumrungrad_tags_requested_by_owner(self) -> None:
+        role = self.source.split("Associate Division Director, IT Operations</h3>")[1].split("</ul>")[0]
+        for tag in ("Endpoint Management", "Operation Management"):
+            with self.subTest(tag=tag):
+                self.assertIn(f"<li>{tag}</li>", role)
+
     def test_no_private_contact_details_from_cv(self) -> None:
         self.assertNotIn("+66", self.source)
         self.assertNotIn("yahoo.com", self.source)
