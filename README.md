@@ -32,6 +32,8 @@ Welcome! This repository holds my personal website: a home page with my portfoli
 | `assets/css/site.css` | The site's styles (Cascading Style Sheets, CSS). Colours and font weights are set once at the top. `main.css` and `assets/sass/` are the old template styles, kept but no longer used. |
 | `assets/js/contact.js`, `assets/js/site.js` | Scripts (JavaScript) for the contact form: it opens the visitor's mail app with the message filled in. |
 | `assets/js/zoom-dialog.js` | Opens the full profile photo and the big QR code in a dialog. Without JavaScript they are plain links. |
+| `blog/private.html`, `blog/private/posts.enc.json`, `assets/js/private-vault.js`, `assets/js/private-blog-page.js` | Private notes. The posts are stored encrypted and are decrypted in the visitor's browser with the password, which is never sent or stored. |
+| `tools/encrypt-private-blog.js` | Encrypts the private posts: `node tools/encrypt-private-blog.js posts.json blog/private/posts.enc.json < password.txt`. Keep `posts.json` (plain text) and the password **outside** this public repository. |
 | `tools/qr_svg.py` | Makes the QR code image with only the Python standard library. To remake it: `python3 tools/qr_svg.py "https://amnuay.net" images/qr-amnuay-net.svg` |
 | `assets/js/scroll-fade.js`, `assets/js/scroll-fade-page.js` | Scroll fade: each section is fully shown in the middle of the screen and fades as it moves away. Off for visitors who prefer reduced motion. The other files in `assets/js/` belong to the old template and are no longer used. |
 | `images/` | Photos and pictures used on the page. |

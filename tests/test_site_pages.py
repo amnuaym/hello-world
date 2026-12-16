@@ -310,6 +310,39 @@ class TestBlogPosts(unittest.TestCase):
                 self.assertGreaterEqual(len(external), 2)
 
 
+class TestPrivateBlogPage(unittest.TestCase):
+    """The private notes page: encrypted content, labelled password field, hidden from search."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.path = REPO_ROOT / "blog" / "private.html"
+        cls.page = parse_page(cls.path)
+        cls.source = cls.path.read_text(encoding="utf-8")
+
+    def test_home_page_links_to_the_private_notes(self) -> None:
+        hrefs = {a.get("href") for a in parse_page(REPO_ROOT / "index.html").find("a")}
+        self.assertIn("blog/private.html", hrefs)
+
+    def test_page_is_kept_out_of_search_engines(self) -> None:
+        self.assertEqual(self.page.meta("robots"), "noindex, nofollow")
+
+    def test_password_field_is_labelled_and_masked(self) -> None:
+        fields = [i for i in self.page.find("input") if i.get("id") == "private-password"]
+        self.assertEqual(len(fields), 1)
+        self.assertEqual(fields[0].get("type"), "password")
+        self.assertIn("private-password", {label.get("for") for label in self.page.find("label")})
+
+    def test_page_holds_no_post_text_and_loads_the_scripts_in_order(self) -> None:
+        self.assertNotIn("Welcome to my private notes", self.source)
+        scripts = [s.get("src") for s in self.page.find("script")]
+        self.assertEqual(scripts, ["../assets/js/private-vault.js", "../assets/js/private-blog-page.js"])
+
+    def test_encrypted_file_exists_and_plain_text_is_not_in_the_repository(self) -> None:
+        self.assertTrue((REPO_ROOT / "blog" / "private" / "posts.enc.json").is_file())
+        plain_text_copies = [p for p in REPO_ROOT.rglob("posts.json") if ".git" not in p.parts]
+        self.assertEqual(plain_text_copies, [], "plain-text private posts must stay out of the public repository")
+
+
 class TestHelpers(unittest.TestCase):
     """Edge cases and error handling for the helper functions."""
 

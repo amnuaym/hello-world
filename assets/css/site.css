@@ -326,6 +326,17 @@ p { margin: 0 0 1em; }
 .post-card h3 { font-size: var(--step-2); color: var(--ink); }
 .post-card p { color: var(--body); margin: 0; }
 .post-card .read { display: inline-block; margin-top: 1rem; color: var(--jade); font-weight: 600; }
+.private-card { border-style: dashed; }
+.private-card .meta { display: inline-flex; align-items: center; gap: 0.4rem; }
+
+/* Private notes page (blog/private.html). */
+.unlock-form { max-width: 28rem; margin-top: 1.5rem; }
+.unlock-form[hidden], .private-posts[hidden] { display: none; } /* .form sets display: grid, which would beat [hidden]. */
+.unlock-form p { margin: 0; }
+.private-posts { margin-top: 1.5rem; }
+.private-post + .private-post { margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--line); }
+.private-post h2 { margin-top: 0.25rem; }
+.private-post h2:focus { outline: none; } /* Focus moves here by script after unlocking (tabindex -1); it is not a control. */
 
 .meta { font-family: var(--font-mono); font-size: var(--step--1); font-weight: 500; color: var(--slate); margin-bottom: 0.75rem; }
 
