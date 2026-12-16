@@ -364,10 +364,28 @@ class TestWorkExperience(unittest.TestCase):
         role = self.source.split("Head of Back-end Solutions, Technology Division</h3>")[1].split("</ul>")[0]
         for tag in ("Core Life Insurance", "Document Management System", "Payment system", "Workflow",
                     "QA COE", "BA", "PM", "Digital transformation",
-                    "Real-time data service", "SSOT", "EA", "TDD", "DDD",
-                    "LOMA ACS", "LOMA ALMI", "LOMA FLMI Level I"):
+                    "Real-time data service", "SSOT", "EA", "TDD", "DDD"):
             with self.subTest(tag=tag):
                 self.assertIn(f"<li>{tag}</li>", role)
+
+    def test_certifications_sit_under_the_role_held_when_earned(self) -> None:
+        import re
+        jobs = self.source.split('<li class="job">')[1:]
+        found = {}
+        for job in jobs:
+            when = re.search(r'<p class="when"[^>]*>(?:[A-Za-z]{3} )?(\d{4})(?: &mdash; (?:[A-Za-z]{3} )?(\d{4}))?', job)
+            start, end = int(when.group(1)), int(when.group(2) or when.group(1))
+            cert_lists = re.findall(r'<ul class="certs"[^>]*>(.*?)</ul>', job, re.S)
+            certs = re.findall(r'<li>([^<]+?) <span class="yr">(\d{4})</span></li>', "".join(cert_lists))
+            for name, year in certs:
+                with self.subTest(cert=name):
+                    self.assertTrue(start <= int(year) <= end, f"{name} ({year}) outside {start}-{end}")
+                    found[name] = year
+        for name in ("LOMA ACS", "AWS Certified Cloud Practitioner", "ITIL Foundation",
+                     "Cisco CCIE Routing and Switching", "Cisco CCNA"):
+            with self.subTest(expected=name):
+                self.assertIn(name, found)
+        self.assertEqual(len(found), 18)
 
     def test_no_private_contact_details_from_cv(self) -> None:
         self.assertNotIn("+66", self.source)

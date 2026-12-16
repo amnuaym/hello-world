@@ -11,6 +11,8 @@ New profile photo, a lighter and easier-to-read colour scheme, and a Work Experi
 - **Font weights**: 400 for body text, 500 for labels and dates, 600 for headings and job titles. No thin or extra-bold weights.
 - **Work Experience section**: 11 roles from 2000 to 2026, newest first. Dates on the left (about 25%), title, company, a 2 to 3 sentence summary and pill tags on the right (about 75%). Stacks on mobile. Hover gives a light tint and border without fading other entries. Phone number and personal email from the CV are not shown.
 - **About**: updated to 25 years of experience, as stated in the CV.
+- **Certifications**: 18 certifications from the CV, each shown under the role held when it was earned, with its year. Training courses without a certification are not listed.
+- **Tags and summaries**: refined from the owner's review comments on the preview.
 - **Tests**: added checks for the timeline, the colour tokens, font weights and WCAG (Web Content Accessibility Guidelines) AA contrast.
 
 ## Version 1.2.0 (2026-12-15)
