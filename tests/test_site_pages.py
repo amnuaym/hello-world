@@ -295,5 +295,98 @@ class TestHelpers(unittest.TestCase):
             resolve_local_target(REPO_ROOT / "index.html", None)  # type: ignore[arg-type]
 
 
+class TestWorkExperience(unittest.TestCase):
+    """The Work Experience timeline built from the CV."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.source = (REPO_ROOT / "index.html").read_text(encoding="utf-8")
+        cls.page = parse_page(REPO_ROOT / "index.html")
+
+    def test_section_exists_and_is_in_navigation(self) -> None:
+        self.assertIn("experience", self.page.ids())
+        self.assertIn("#experience", {a.get("href") for a in self.page.find("a")})
+
+    def test_every_role_has_dates_title_company_summary_and_tags(self) -> None:
+        jobs = self.source.split('<li class="job">')[1:]
+        self.assertEqual(len(jobs), 11)
+        for job in jobs:
+            entry = job.split("</li>\n\t\t\t\t\t<li class=\"job\">")[0]
+            with self.subTest(entry=entry[:80]):
+                self.assertRegex(entry, r'<p class="when"[^>]*>(?:[A-Za-z]{3} )?\d{4}')
+                self.assertRegex(entry, r"<h3>[^<]{5,}</h3>")
+                self.assertRegex(entry, r'<p class="org">[^<]{3,}</p>')
+                summary = entry.split('<p class="summary">')[1].split("</p>")[0]
+                sentences = [s for s in summary.replace("e.g.", "eg").split(". ") if s.strip()]
+                self.assertTrue(2 <= len(sentences) <= 3, f"expected 2-3 sentences, got {len(sentences)}")
+                self.assertGreaterEqual(entry.count("<li>"), 2, "expected at least two tags")
+
+    def test_roles_are_newest_first(self) -> None:
+        import re
+        starts = [int(y) for y in re.findall(r'<p class="when"[^>]*>(?:[A-Za-z]{3} )?(\d{4})', self.source)]
+        self.assertEqual(len(starts), 11)
+        self.assertEqual(starts, sorted(starts, reverse=True))
+
+    def test_no_private_contact_details_from_cv(self) -> None:
+        self.assertNotIn("+66", self.source)
+        self.assertNotIn("yahoo.com", self.source)
+
+
+class TestDesignTokens(unittest.TestCase):
+    """Light theme colours and readable font weights requested by the owner."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.css = (REPO_ROOT / "assets" / "css" / "site.css").read_text(encoding="utf-8")
+
+    def test_requested_palette(self) -> None:
+        for token in ("--mist: #F8FAFC;", "--paper: #FFFFFF;", "--line: #E2E8F0;",
+                      "--ink: #0F172A;", "--body: #334155;", "--slate: #475569;"):
+            with self.subTest(token=token):
+                self.assertIn(token, self.css)
+
+    def test_no_thin_or_extra_bold_weights(self) -> None:
+        import re
+        weights = {int(w) for w in re.findall(r"font-weight:\s*(\d{3})", self.css)}
+        self.assertTrue(weights, "expected explicit font weights")
+        self.assertTrue(weights <= {400, 500, 600}, f"unexpected weights: {sorted(weights)}")
+
+    def test_text_colours_meet_wcag_aa_contrast(self) -> None:
+        pairs = (("#0F172A", "#F8FAFC"), ("#334155", "#F8FAFC"), ("#475569", "#F8FAFC"),
+                 ("#475569", "#FFFFFF"), ("#0B6E5F", "#F8FAFC"), ("#08574B", "#E1EFEC"), ("#FFFFFF", "#0B6E5F"))
+        for fg, bg in pairs:
+            with self.subTest(fg=fg, bg=bg):
+                self.assertGreaterEqual(contrast_ratio(fg, bg), 4.5)
+
+    def test_contrast_ratio_edge_cases(self) -> None:
+        self.assertAlmostEqual(contrast_ratio("#000000", "#FFFFFF"), 21.0, places=2)
+        self.assertAlmostEqual(contrast_ratio("#777777", "#777777"), 1.0, places=5)
+        for bad in ("#FFF", "000000", "#GGGGGG", "", None):
+            with self.subTest(bad=bad):
+                with self.assertRaises((TypeError, ValueError)):
+                    contrast_ratio(bad, "#FFFFFF")  # type: ignore[arg-type]
+
+
+def contrast_ratio(foreground: str, background: str) -> float:
+    """
+    WCAG 2.x contrast ratio between two #RRGGBB colours.
+
+    Raises:
+        TypeError: if a colour is not a string.
+        ValueError: if a colour is not in #RRGGBB form.
+    """
+    def luminance(colour: str) -> float:
+        if not isinstance(colour, str):
+            raise TypeError("colour must be a string")
+        if len(colour) != 7 or not colour.startswith("#"):
+            raise ValueError(f"colour must look like #RRGGBB, got {colour!r}")
+        channels = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+    lighter, darker = sorted((luminance(foreground), luminance(background)), reverse=True)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
 if __name__ == "__main__":
     unittest.main()

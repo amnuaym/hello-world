@@ -1,5 +1,18 @@
 # Release Notes
 
+## Version 1.3.0 (2026-12-16)
+
+### Summary
+New profile photo, a lighter and easier-to-read colour scheme, and a Work Experience timeline built from the June 2026 CV (curriculum vitae).
+
+### Changes
+- **Profile photo**: `images/profile.jpg` (640 x 800, cropped from the new photo). The link preview image `images/og-card.jpg` uses it too.
+- **Colours**: page `#F8FAFC`, cards `#FFFFFF`, borders `#E2E8F0`, headings `#0F172A`, body text `#334155`, dates and metadata `#475569`.
+- **Font weights**: 400 for body text, 500 for labels and dates, 600 for headings and job titles. No thin or extra-bold weights.
+- **Work Experience section**: 11 roles from 2000 to 2026, newest first. Dates on the left (about 25%), title, company, a 2 to 3 sentence summary and pill tags on the right (about 75%). Stacks on mobile. Hover gives a light tint and border without fading other entries. Phone number and personal email from the CV are not shown.
+- **About**: updated to 25 years of experience, as stated in the CV.
+- **Tests**: added checks for the timeline, the colour tokens, font weights and WCAG (Web Content Accessibility Guidelines) AA contrast.
+
 ## Version 1.2.0 (2026-12-15)
 
 ### Summary
