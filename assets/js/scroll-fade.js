@@ -1,13 +1,15 @@
 /*
  * scroll-fade.js — pure logic for the "fade in as it reaches the middle" effect.
  *
- * As the visitor scrolls, each page section is fully shown while it covers the
- * "focus line" (the middle of the screen) and turns more transparent the
- * further it is from that line.
+ * As the visitor scrolls, each block of content (a heading area, a card, a job
+ * entry…) is fully shown while it covers the "focus line" (the middle of the
+ * screen) and turns more transparent the further it is from that line.
+ * Fading blocks rather than whole sections matters: a section taller than the
+ * screen would always cover the middle and so would never fade.
  *
  * Near the very top and very bottom of the page the focus line slides up to the
  * top edge or down to the bottom edge of the screen. Without that, a short first
- * or last section could never reach the middle and would stay faded.
+ * or last block could never reach the middle and would stay faded.
  *
  * Every function here is pure: no DOM access, no side effects, frozen results.
  * Works in the browser (window.ScrollFade) and in Node.js (module.exports)
@@ -27,8 +29,8 @@
 	/**
 	 * Default settings.
 	 * fadeDistanceRatio: how far from the focus line (as a share of the screen
-	 *   height) a section must be to become fully transparent.
-	 * minOpacity: the most transparent a section can get (0 = fully transparent).
+	 *   height) a block must be to become fully transparent.
+	 * minOpacity: the most transparent a block can get (0 = fully transparent).
 	 */
 	const DEFAULTS = Object.freeze({ fadeDistanceRatio: 0.5, minOpacity: 0 });
 
@@ -99,9 +101,9 @@
 	}
 
 	/**
-	 * Distance in pixels from a line to a section; 0 when the line crosses it.
-	 * @param {number} top section top, relative to the screen top.
-	 * @param {number} bottom section bottom, relative to the screen top (not above top).
+	 * Distance in pixels from a line to a block; 0 when the line crosses it.
+	 * @param {number} top block top, relative to the screen top.
+	 * @param {number} bottom block bottom, relative to the screen top (not above top).
 	 * @param {number} line the focus line, relative to the screen top.
 	 * @returns {number} 0 or more.
 	 */
@@ -122,10 +124,10 @@
 	}
 
 	/**
-	 * Opacity for a section that is a given distance from the focus line.
+	 * Opacity for a block that is a given distance from the focus line.
 	 * Uses a smooth ease (smoothstep) so the change feels gentle at both ends.
 	 * @param {number} distance pixels from the focus line (0 or more).
-	 * @param {number} fadeDistance pixels at which the section reaches minOpacity (more than 0).
+	 * @param {number} fadeDistance pixels at which the block reaches minOpacity (more than 0).
 	 * @param {number} [minOpacity=DEFAULTS.minOpacity] lowest opacity, from 0 to 1.
 	 * @returns {number} opacity from minOpacity to 1.
 	 */
@@ -135,7 +137,7 @@
 		requireUnitInterval(minOpacity, "minOpacity");
 		const t = clamp(distance / fadeDistance, 0, 1);
 		// Return the end values exactly, so floating-point rounding cannot leave
-		// a section at 0.9999… or 0.30000000000000004.
+		// a block at 0.9999… or 0.30000000000000004.
 		if (t === 0) {
 			return 1;
 		}
@@ -147,16 +149,23 @@
 	}
 
 	/**
-	 * Opacity for every section at the current scroll position.
-	 * @param {ReadonlyArray<{top: number, bottom: number}>} sections positions relative to the screen top.
+	 * Opacity for every block (a heading area, a card, a job entry…) at the current scroll position.
+	 *
+	 * Blocks marked atPageStart (those in the first section) count as reaching up to the
+	 * top of the page, so the site header does not dim them at the very top. Blocks marked
+	 * atPageEnd (those in the last section) count as reaching down to the bottom of the
+	 * page, so the footer does not dim them at the very bottom.
+	 *
+	 * @param {ReadonlyArray<{top: number, bottom: number, atPageStart?: boolean, atPageEnd?: boolean}>} blocks
+	 *   positions relative to the screen top.
 	 * @param {{scrollY: number, maxScroll: number, viewportHeight: number}} viewport
 	 * @param {{fadeDistanceRatio?: number, minOpacity?: number}} [options]
-	 * @returns {ReadonlyArray<number>} one opacity per section, in the same order.
-	 * @throws {TypeError} when sections is not an array or an entry is not an object.
+	 * @returns {ReadonlyArray<number>} one opacity per block, in the same order.
+	 * @throws {TypeError} when blocks is not an array or an entry is not an object.
 	 */
-	function sectionOpacities(sections, viewport, options = {}) {
-		if (!Array.isArray(sections)) {
-			throw new TypeError("sections must be an array of {top, bottom}");
+	function blockOpacities(blocks, viewport, options = {}) {
+		if (!Array.isArray(blocks)) {
+			throw new TypeError("blocks must be an array of {top, bottom}");
 		}
 		if (viewport === null || typeof viewport !== "object") {
 			throw new TypeError("viewport must be an object with scrollY, maxScroll and viewportHeight");
@@ -171,30 +180,26 @@
 		const line = focusLine(viewport.scrollY, viewport.maxScroll, viewport.viewportHeight);
 		const pageScrolls = viewport.maxScroll > 0;
 		const fadeDistance = viewport.viewportHeight * settings.fadeDistanceRatio;
-		// The first section owns everything above it (such as the site header) and the last
-		// section owns everything below it (such as the footer), so they are fully shown at
-		// the very top and very bottom of the page.
 		const scrolled = clamp(viewport.scrollY, 0, viewport.maxScroll);
 		const pageTop = -scrolled;
 		const pageBottom = viewport.maxScroll + viewport.viewportHeight - scrolled;
-		const lastIndex = sections.length - 1;
 
-		return Object.freeze(sections.map((section, index) => {
-			if (section === null || typeof section !== "object") {
-				throw new TypeError(`sections[${index}] must be an object with top and bottom`);
+		return Object.freeze(blocks.map((block, index) => {
+			if (block === null || typeof block !== "object") {
+				throw new TypeError(`blocks[${index}] must be an object with top and bottom`);
 			}
-			requireFiniteNumber(section.top, `sections[${index}].top`);
-			requireFiniteNumber(section.bottom, `sections[${index}].bottom`);
-			if (section.bottom < section.top) {
-				throw new RangeError(`sections[${index}].bottom must not be above its top`);
+			requireFiniteNumber(block.top, `blocks[${index}].top`);
+			requireFiniteNumber(block.bottom, `blocks[${index}].bottom`);
+			if (block.bottom < block.top) {
+				throw new RangeError(`blocks[${index}].bottom must not be above its top`);
 			}
-			const top = index === 0 ? Math.min(section.top, pageTop) : section.top;
-			const bottom = index === lastIndex ? Math.max(section.bottom, pageBottom) : section.bottom;
+			const top = block.atPageStart === true ? Math.min(block.top, pageTop) : block.top;
+			const bottom = block.atPageEnd === true ? Math.max(block.bottom, pageBottom) : block.bottom;
 			const distance = distanceFromLine(top, bottom, line);
 			// A page that does not scroll shows everything: there is nothing to scroll into focus.
 			return pageScrolls ? opacityForDistance(distance, fadeDistance, settings.minOpacity) : 1;
 		}));
 	}
 
-	return Object.freeze({ DEFAULTS, focusLine, distanceFromLine, opacityForDistance, sectionOpacities });
+	return Object.freeze({ DEFAULTS, focusLine, distanceFromLine, opacityForDistance, blockOpacities });
 }));

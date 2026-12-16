@@ -13,7 +13,7 @@ New profile photo, a lighter and easier-to-read colour scheme, and a Work Experi
 - **About**: updated to 25 years of experience, as stated in the CV.
 - **Certifications**: 18 certifications from the CV, each shown under the role held when it was earned, with its year. Training courses without a certification are not listed.
 - **Tags and summaries**: refined from the owner's review comments on the preview.
-- **Scroll fade**: as you scroll, each section is fully shown when it reaches the middle of the screen and fades towards transparent as it moves away. It is turned off for visitors who ask their device for reduced motion, a section with keyboard focus is always fully shown, and printing shows everything. Logic in `assets/js/scroll-fade.js` (pure functions, unit tested), page wiring in `assets/js/scroll-fade-page.js`.
+- **Scroll fade**: as you scroll, each block of content (a heading area, a card, a job, a blog post) is fully shown when it reaches the middle of the screen and fades towards transparent as it moves away. Tall sections such as Portfolio and Work Experience fade piece by piece, so they fade too. Section backgrounds stay solid. It is turned off for visitors who ask their device for reduced motion, a section with keyboard focus is always fully shown, and printing shows everything. Logic in `assets/js/scroll-fade.js` (pure functions, unit tested), page wiring in `assets/js/scroll-fade-page.js`.
 - **Tests**: added checks for the timeline, the colour tokens, font weights, WCAG (Web Content Accessibility Guidelines) AA contrast, and the scroll fade (`tests/scroll-fade.test.js`).
 
 ## Version 1.2.0 (2026-12-15)

@@ -8,7 +8,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 
-const { DEFAULTS, focusLine, distanceFromLine, opacityForDistance, sectionOpacities } =
+const { DEFAULTS, focusLine, distanceFromLine, opacityForDistance, blockOpacities } =
 	require(path.join(__dirname, "..", "assets", "js", "scroll-fade.js"));
 
 const VH = 800; // A typical laptop screen height in pixels.
@@ -131,7 +131,7 @@ test("opacity rejects bad input", () => {
 	assert.throws(() => opacityForDistance(0, 400, Number.NaN), TypeError);
 });
 
-/* ---------- sectionOpacities ---------- */
+/* ---------- blockOpacities ---------- */
 
 const layout = Object.freeze([
 	{ top: -900, bottom: -100 }, // Well above the screen.
@@ -142,7 +142,7 @@ const layout = Object.freeze([
 const midPage = Object.freeze({ scrollY: 2000, maxScroll: 6000, viewportHeight: VH });
 
 test("the section in the middle is fully shown and others fade by distance", () => {
-	const result = sectionOpacities(layout, midPage);
+	const result = blockOpacities(layout, midPage);
 	assert.equal(result.length, 4);
 	assert.equal(result[0], 0);
 	assert.equal(result[1], 1);
@@ -152,68 +152,89 @@ test("the section in the middle is fully shown and others fade by distance", () 
 
 test("the result is frozen and the input is not changed", () => {
 	const input = layout.map((box) => ({ ...box }));
-	const result = sectionOpacities(input, midPage);
+	const result = blockOpacities(input, midPage);
 	assert.ok(Object.isFrozen(result));
 	assert.deepEqual(input, layout.map((box) => ({ ...box })));
 });
 
-test("at the very top the first section is fully shown even if it is short", () => {
-	const result = sectionOpacities([{ top: 0, bottom: 250 }, { top: 250, bottom: 900 }],
+test("at the very top a short block at the top of the page is fully shown", () => {
+	const result = blockOpacities([{ top: 0, bottom: 250 }, { top: 250, bottom: 900 }],
 		{ scrollY: 0, maxScroll: 3000, viewportHeight: VH });
 	assert.equal(result[0], 1);
 	assert.ok(result[1] < 1);
 });
 
-test("at the very bottom the last section is fully shown even if it is short", () => {
-	const result = sectionOpacities([{ top: 200, bottom: 600 }, { top: 600, bottom: 800 }],
+test("at the very bottom a short block at the end of the page is fully shown", () => {
+	const result = blockOpacities([{ top: 200, bottom: 600 }, { top: 600, bottom: 800 }],
 		{ scrollY: 3000, maxScroll: 3000, viewportHeight: VH });
 	assert.equal(result[1], 1);
 	assert.ok(result[0] < 1);
 });
 
-test("the header above the first section and the footer below the last do not dim them", () => {
-	// A 70px header sits above the first section; a 120px footer sits below the last.
-	const sections = [{ top: 70, bottom: 300 }, { top: 300, bottom: 2780 }, { top: 2780, bottom: 3080 }];
-	const atTop = sectionOpacities(sections, { scrollY: 0, maxScroll: 2400, viewportHeight: VH });
+test("blocks marked atPageStart / atPageEnd are not dimmed by the header or footer", () => {
+	// A 70px header sits above the first block; a 120px footer sits below the last two
+	// blocks, which stand side by side (like the contact text and the contact form).
+	const blocks = [
+		{ top: 70, bottom: 300, atPageStart: true },
+		{ top: 300, bottom: 2600 },
+		{ top: 2600, bottom: 2780, atPageEnd: true },
+		{ top: 2600, bottom: 3080, atPageEnd: true }
+	];
+	const atTop = blockOpacities(blocks, { scrollY: 0, maxScroll: 2400, viewportHeight: VH });
 	assert.equal(atTop[0], 1);
-	const shifted = sections.map((box) => ({ top: box.top - 2400, bottom: box.bottom - 2400 }));
-	const atBottom = sectionOpacities(shifted, { scrollY: 2400, maxScroll: 2400, viewportHeight: VH });
-	assert.equal(atBottom[2], 1);
+	const shifted = blocks.map((box) => ({ ...box, top: box.top - 2400, bottom: box.bottom - 2400 }));
+	const atBottom = blockOpacities(shifted, { scrollY: 2400, maxScroll: 2400, viewportHeight: VH });
+	assert.equal(atBottom[2], 1, "the shorter side-by-side block is not dimmed by the footer");
+	assert.equal(atBottom[3], 1);
 });
 
-test("a section that is both first and last owns the whole page", () => {
-	const result = sectionOpacities([{ top: 500, bottom: 600 }], { scrollY: 1000, maxScroll: 2000, viewportHeight: VH });
-	assert.deepEqual([...result], [1]);
+test("without the marks, the header and footer gaps do dim the end blocks", () => {
+	const atTop = blockOpacities([{ top: 70, bottom: 300 }, { top: 300, bottom: 2600 }],
+		{ scrollY: 0, maxScroll: 2400, viewportHeight: VH });
+	assert.ok(atTop[0] < 1);
+});
+
+test("a tall block stays fully shown while it covers the middle, which is why tall sections are split", () => {
+	const tall = [{ top: -2000, bottom: 3000 }];
+	for (const scrollY of [500, 1500, 2500]) {
+		assert.equal(blockOpacities(tall, { scrollY, maxScroll: 6000, viewportHeight: VH })[0], 1);
+	}
+});
+
+test("marks other than true are ignored", () => {
+	const result = blockOpacities([{ top: 70, bottom: 300, atPageStart: "yes" }, { top: 300, bottom: 2600 }],
+		{ scrollY: 0, maxScroll: 2400, viewportHeight: VH });
+	assert.ok(result[0] < 1);
 });
 
 test("a page that does not scroll shows every section", () => {
-	const result = sectionOpacities([{ top: 0, bottom: 300 }, { top: 300, bottom: 700 }],
+	const result = blockOpacities([{ top: 0, bottom: 300 }, { top: 300, bottom: 700 }],
 		{ scrollY: 0, maxScroll: 0, viewportHeight: VH });
 	assert.deepEqual([...result], [1, 1]);
 });
 
 test("an empty list gives an empty result", () => {
-	assert.deepEqual([...sectionOpacities([], midPage)], []);
+	assert.deepEqual([...blockOpacities([], midPage)], []);
 });
 
 test("options change the fade distance and the lowest opacity", () => {
-	const result = sectionOpacities(layout, midPage, { fadeDistanceRatio: 0.25, minOpacity: 0.3 });
+	const result = blockOpacities(layout, midPage, { fadeDistanceRatio: 0.25, minOpacity: 0.3 });
 	assert.equal(result[0], 0.3);
 	// 100px away with a 200px fade distance is half way: 0.3 + 0.7 * 0.5 = 0.65.
 	assert.ok(Math.abs(result[2] - 0.65) < 1e-12, `got ${result[2]}`);
 	assert.equal(DEFAULTS.minOpacity, 0, "defaults stay unchanged");
 });
 
-test("sectionOpacities rejects bad input", () => {
-	assert.throws(() => sectionOpacities(null, midPage), TypeError);
-	assert.throws(() => sectionOpacities({}, midPage), TypeError);
-	assert.throws(() => sectionOpacities([null], midPage), TypeError);
-	assert.throws(() => sectionOpacities(layout, null), TypeError);
-	assert.throws(() => sectionOpacities(layout, midPage, null), TypeError);
-	assert.throws(() => sectionOpacities(layout, { ...midPage, viewportHeight: 0 }), RangeError);
-	assert.throws(() => sectionOpacities(layout, midPage, { fadeDistanceRatio: 0 }), RangeError);
-	assert.throws(() => sectionOpacities(layout, midPage, { minOpacity: 2 }), RangeError);
-	assert.throws(() => sectionOpacities([{ top: 10, bottom: 0 }], midPage), RangeError);
+test("blockOpacities rejects bad input", () => {
+	assert.throws(() => blockOpacities(null, midPage), TypeError);
+	assert.throws(() => blockOpacities({}, midPage), TypeError);
+	assert.throws(() => blockOpacities([null], midPage), TypeError);
+	assert.throws(() => blockOpacities(layout, null), TypeError);
+	assert.throws(() => blockOpacities(layout, midPage, null), TypeError);
+	assert.throws(() => blockOpacities(layout, { ...midPage, viewportHeight: 0 }), RangeError);
+	assert.throws(() => blockOpacities(layout, midPage, { fadeDistanceRatio: 0 }), RangeError);
+	assert.throws(() => blockOpacities(layout, midPage, { minOpacity: 2 }), RangeError);
+	assert.throws(() => blockOpacities([{ top: 10, bottom: 0 }], midPage), RangeError);
 });
 
 test("DEFAULTS cannot be changed", () => {

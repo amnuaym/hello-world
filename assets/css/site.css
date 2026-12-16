@@ -356,11 +356,11 @@ p { margin: 0 0 1em; }
 	.career li::before { left: 0; translate: 0 0; top: 0.1rem; }
 }
 
-/* Scroll fade (assets/js/scroll-fade-page.js sets each section's opacity).
-   A section that holds keyboard focus is always fully shown, and printing shows everything. */
-.scroll-fade main > section:focus-within { opacity: 1 !important; }
+/* Scroll fade (assets/js/scroll-fade-page.js sets each block's opacity).
+   A block that holds keyboard focus is always fully shown, and printing shows everything. */
+.scroll-fade .fade-block:focus-within { opacity: 1 !important; }
 @media print {
-	main > section { opacity: 1 !important; }
+	.fade-block { opacity: 1 !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
