@@ -1,5 +1,14 @@
 # Release Notes
 
+## Version 1.3.1 (2026-12-16)
+
+### Summary
+The contact form has a Subject field.
+
+### Changes
+- **Contact form**: new required Subject field (up to 150 characters). The email opens in the visitor's mail app with the subject "[Website] <their subject>". Line breaks in a subject become single spaces, because a mail subject is one line.
+- **Tests**: `tests/contact.test.js` covers the new field (empty, too long, wrong type, special characters, line breaks).
+
 ## Version 1.3.0 (2026-12-16)
 
 ### Summary
