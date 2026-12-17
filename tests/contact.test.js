@@ -121,3 +121,18 @@ test("bad recipient throws", () => {
 	assert.throws(() => buildMailtoLink(good, null), TypeError);
 	assert.throws(() => buildMailtoLink(good, 123), TypeError);
 });
+
+test("each problem also comes back as a short code (used for the Thai messages)", () => {
+	assert.deepEqual({ ...validateContactFields(good).codes }, {});
+	const empty = validateContactFields({ name: " ", email: "", subject: "\n", message: "" });
+	assert.deepEqual({ ...empty.codes }, { name: "empty", email: "empty", subject: "empty", message: "empty" });
+	const tooLong = validateContactFields({
+		name: "n".repeat(LIMITS.name + 1),
+		email: "not-an-email",
+		subject: "s".repeat(LIMITS.subject + 1),
+		message: "m".repeat(LIMITS.message + 1)
+	});
+	assert.deepEqual({ ...tooLong.codes }, { name: "too-long", email: "invalid", subject: "too-long", message: "too-long" });
+	assert.ok(Object.isFrozen(tooLong.codes));
+	assert.deepEqual(Object.keys(tooLong.codes).sort(), Object.keys(tooLong.errors).sort());
+});

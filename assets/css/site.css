@@ -132,6 +132,38 @@ p { margin: 0 0 1em; }
 }
 .site-nav a:hover { background: var(--jade-tint); color: var(--jade-dark); }
 
+/* ---------- Language switch (EN / ไทย) ---------- */
+
+.lang-switch {
+	display: inline-flex; gap: 0.125rem; padding: 0.125rem;
+	border: 1px solid var(--line-strong); border-radius: 999px; background: var(--paper);
+}
+.lang-switch[hidden] { display: none; }
+.lang-option {
+	min-width: 2.75rem; min-height: 2.25rem; padding: 0.25rem 0.75rem;
+	border: 0; border-radius: 999px; background: transparent; cursor: pointer;
+	font: inherit; font-size: var(--step--1); font-weight: 500; color: var(--ink);
+}
+.lang-option:hover { background: var(--jade-tint); color: var(--jade-dark); }
+.lang-option[aria-pressed="true"] { background: var(--jade); color: #FFFFFF; }
+.lang-option:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px; }
+
+/* "English only" note on the blog section. */
+.lang-note { display: flex; align-items: center; gap: 0.5rem; font-size: var(--step--1); color: var(--slate); }
+.lang-badge {
+	display: inline-block; padding: 0.05rem 0.5rem; border: 1px solid var(--line-strong); border-radius: 999px;
+	font-family: var(--font-mono); font-size: var(--step--1); font-weight: 500; color: var(--ink); background: var(--paper);
+}
+
+/* Thai text: fonts that carry Thai letters, and no monospace (most have no Thai letters). */
+html:lang(th) {
+	--font-display: "Noto Sans Thai", "Leelawadee UI", "Sukhumvit Set", Thonburi, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	--font-body: "Noto Sans Thai", "Leelawadee UI", "Sukhumvit Set", Thonburi, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	--font-mono: var(--font-body);
+}
+html:lang(th) .eyebrow { letter-spacing: 0; }
+html:lang(th) h1, html:lang(th) h2, html:lang(th) h3 { line-height: 1.4; letter-spacing: 0; }
+
 /* ---------- Hero ---------- */
 
 .hero { padding: clamp(3rem, 8vw, 6rem) 0 2rem; }

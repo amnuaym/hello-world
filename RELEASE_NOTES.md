@@ -1,5 +1,18 @@
 # Release Notes
 
+## Version 1.5.0 (2026-12-17)
+
+### Summary
+The home page now has a Thai (ไทย) version. English loads first; an EN / ไทย switch sits at the top right. The blog is marked English only.
+
+### Changes
+- **Language switch**: two buttons, EN and ไทย, at the top right of the header (under the menu on phones). The page always opens in English. A visitor who picks Thai keeps Thai while they move around the site in the same browser tab (for example, opening a blog post and coming back). Closing the tab forgets the choice. The switch needs JavaScript, so it is hidden when JavaScript is off and the page simply stays in English.
+- **Thai text**: the menu, intro, career path, Portfolio, Work Experience summaries and dates, Education (degrees, universities, summaries, tags), About, Contact (labels, button, error and status messages), photo and QR code dialogs, footer, page title and search description. Image descriptions and screen reader labels are translated too. Company names, job titles, skill tags and certifications stay in English because they are proper names or industry terms.
+- **Blog**: stays English. The blog section on the home page shows an "EN" badge with "The blog is in English only." (in Thai when Thai is showing), and each blog page shows "English only" with a Thai line.
+- **Thai fonts**: when Thai is showing, the page uses fonts that have Thai letters (Noto Sans Thai, Leelawadee UI, Sukhumvit Set, Thonburi) and a taller line height for headings so Thai vowel and tone marks are not cut.
+- **Contact form**: `contact.js` now also returns short error codes (`empty`, `too-long`, `invalid`) so `site.js` can show each message in the visitor's language. Messages on screen change language when the visitor switches.
+- **Tests**: new `tests/i18n.test.js` (language logic edge cases, every page key has Thai text, every Thai text is used and contains Thai letters, blog keeps English). `tests/test_site_pages.py` has a new `TestLanguageSwitch` class. `tests/contact.test.js` checks the new error codes.
+
 ## Version 1.4.0 (2026-12-17)
 
 ### Summary

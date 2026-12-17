@@ -13,6 +13,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Dict, Final, List, Optional, Tuple
 from urllib.parse import urlsplit, unquote
+import re
 import unittest
 
 
@@ -134,6 +135,22 @@ def resolve_local_target(page: Path, reference: str) -> Optional[Tuple[Path, str
     return (target, parts.fragment)
 
 
+I18N_ATTRIBUTE: Final["re.Pattern[str]"] = re.compile(r'\sdata-i18n(?:-attr)?="[^"]*"')
+
+
+def without_i18n_keys(source: str) -> str:
+    """
+    Remove the language-switch attributes (data-i18n and data-i18n-attr) from HTML,
+    so markup checks written for the English page still read the same.
+
+    Raises:
+        TypeError: if source is not a str.
+    """
+    if not isinstance(source, str):
+        raise TypeError(f"Expected str, got {type(source).__name__}")
+    return I18N_ATTRIBUTE.sub("", source)
+
+
 class TestEveryPage(unittest.TestCase):
     """Checks that apply to the home page and every blog post."""
 
@@ -222,7 +239,7 @@ class TestHomePage(unittest.TestCase):
         cls.page = parse_page(REPO_ROOT / "index.html")
 
     def test_title_is_descriptive(self) -> None:
-        source = (REPO_ROOT / "index.html").read_text(encoding="utf-8")
+        source = without_i18n_keys((REPO_ROOT / "index.html").read_text(encoding="utf-8"))
         self.assertIn("<title>Amnuay Mekchompu | Technology and Transformation Leader</title>", source)
 
     def test_contact_form_is_wired_to_mail_app(self) -> None:
@@ -231,6 +248,7 @@ class TestHomePage(unittest.TestCase):
         self.assertRegex(forms[0].get("data-recipient") or "", r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
         scripts = [s.get("src") for s in self.page.find("script")]
         self.assertEqual(scripts, [
+            "assets/js/i18n.js", "assets/js/i18n-th.js", "assets/js/i18n-page.js",
             "assets/js/contact.js", "assets/js/site.js",
             "assets/js/scroll-fade.js", "assets/js/scroll-fade-page.js",
             "assets/js/zoom-dialog.js",
@@ -388,7 +406,7 @@ class TestWorkExperience(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.source = (REPO_ROOT / "index.html").read_text(encoding="utf-8")
+        cls.source = without_i18n_keys((REPO_ROOT / "index.html").read_text(encoding="utf-8"))
         cls.page = parse_page(REPO_ROOT / "index.html")
 
     def test_section_exists_and_is_in_navigation(self) -> None:
@@ -548,7 +566,7 @@ class TestEducation(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.source = (REPO_ROOT / "index.html").read_text(encoding="utf-8")
+        cls.source = without_i18n_keys((REPO_ROOT / "index.html").read_text(encoding="utf-8"))
         cls.page = parse_page(REPO_ROOT / "index.html")
         parts = cls.source.split('<section id="education"')
         if len(parts) != 2:
@@ -590,6 +608,66 @@ class TestEducation(unittest.TestCase):
 
     def test_education_entries_do_not_change_the_work_experience_count(self) -> None:
         self.assertEqual(self.source.count('<li class="job">'), 11)
+
+
+class TestLanguageSwitch(unittest.TestCase):
+    """English / Thai switch: English loads first, switch sits in the top header, blog stays English."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.source = (REPO_ROOT / "index.html").read_text(encoding="utf-8")
+        cls.page = parse_page(REPO_ROOT / "index.html")
+        cls.header = cls.source.split('<header class="site-header">')[1].split("</header>")[0]
+
+    def test_page_is_english_by_default(self) -> None:
+        self.assertIn('<html lang="en">', self.source)
+        english = [b for b in self.page.find("button") if b.get("data-lang") == "en"]
+        self.assertEqual(len(english), 1)
+        self.assertEqual(english[0].get("aria-pressed"), "true")
+
+    def test_switch_is_in_the_top_header_with_both_languages(self) -> None:
+        self.assertIn('class="lang-switch"', self.header)
+        buttons = [b for b in self.page.find("button") if b.get("class") == "lang-option"]
+        self.assertEqual([b.get("data-lang") for b in buttons], ["en", "th"])
+        self.assertEqual([b.get("lang") for b in buttons], ["en", "th"])
+        for button in buttons:
+            with self.subTest(language=button.get("data-lang")):
+                self.assertEqual(button.get("type"), "button")
+                self.assertIn(button.get("aria-pressed"), ("true", "false"))
+                self.assertTrue(button.get("aria-label"))
+
+    def test_switch_is_hidden_until_javascript_runs(self) -> None:
+        groups = [t for t in self.page.find("div") if t.get("class") == "lang-switch"]
+        self.assertEqual(len(groups), 1)
+        self.assertEqual(groups[0].get("role"), "group")
+        self.assertIsNotNone(groups[0].get("hidden"))
+
+    def test_blog_section_is_marked_english_only(self) -> None:
+        sections = [t for t in self.page.find("section") if t.get("id") == "blog"]
+        self.assertEqual(len(sections), 1)
+        self.assertEqual(sections[0].get("lang"), "en")
+        self.assertIn("The blog is in English only.", self.page.text)
+
+    def test_every_blog_page_says_english_only_in_both_languages(self) -> None:
+        for path in (REPO_ROOT / "blog" / "post-1.html", REPO_ROOT / "blog" / "post-2.html", REPO_ROOT / "blog" / "private.html"):
+            with self.subTest(page=path.name):
+                source = path.read_text(encoding="utf-8")
+                self.assertIn('<html lang="en">', source)
+                self.assertIn('<p class="lang-note"><span class="lang-badge">EN</span> English only', source)
+                self.assertRegex(source, r'<span lang="th">[\u0E00-\u0E7F ]+</span>')
+
+    def test_language_switch_styles_exist(self) -> None:
+        css = (REPO_ROOT / "assets" / "css" / "site.css").read_text(encoding="utf-8")
+        for selector in (".lang-switch", ".lang-option[aria-pressed=\"true\"]", ".lang-option:focus-visible", "html:lang(th)"):
+            with self.subTest(selector=selector):
+                self.assertIn(selector, css)
+
+    def test_without_i18n_keys_helper(self) -> None:
+        self.assertEqual(without_i18n_keys('<p class="a" data-i18n="x.y">Hi</p>'), '<p class="a">Hi</p>')
+        self.assertEqual(without_i18n_keys('<b data-i18n-attr="title:a.b" title="t">'), '<b title="t">')
+        self.assertEqual(without_i18n_keys(""), "")
+        with self.assertRaises(TypeError):
+            without_i18n_keys(None)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

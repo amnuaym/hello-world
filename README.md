@@ -31,6 +31,7 @@ Welcome! This repository holds my personal website: a home page with my portfoli
 | `blog/` | Blog posts, each with its sources listed at the end. |
 | `assets/css/site.css` | The site's styles (Cascading Style Sheets, CSS). Colours and font weights are set once at the top. `main.css` and `assets/sass/` are the old template styles, kept but no longer used. |
 | `assets/js/contact.js`, `assets/js/site.js` | Scripts (JavaScript) for the contact form: it opens the visitor's mail app with the message filled in. |
+| `assets/js/i18n.js`, `assets/js/i18n-th.js`, `assets/js/i18n-page.js` | English / Thai (ไทย) switch at the top right of the page. `i18n.js` holds the pure logic, `i18n-th.js` holds all Thai text, and `i18n-page.js` swaps the text on the page. English is written in the HTML and every visit starts in English. The blog stays English only. |
 | `assets/js/zoom-dialog.js` | Opens the full profile photo and the big QR code in a dialog. Without JavaScript they are plain links. |
 | `blog/private.html`, `blog/private/posts.enc.json`, `assets/js/private-vault.js`, `assets/js/private-blog-page.js` | Private notes. The posts are stored encrypted and are decrypted in the visitor's browser with the password, which is never sent or stored. |
 | `tools/encrypt-private-blog.js` | Encrypts the private posts: `node tools/encrypt-private-blog.js posts.json blog/private/posts.enc.json < password.txt`. Keep `posts.json` (plain text) and the password **outside** this public repository. |
@@ -64,8 +65,9 @@ Every push to the `master` branch runs the workflow in `.github/workflows/static
    node --test tests/*.test.js
    ```
 
-4. **Check the page** against the [design checklist](#design-checklist-before-each-change) below.
-5. **Open a pull request** to `master`. The site goes live after it is merged.
+4. **Changing home page text?** Text that shows in both languages has a `data-i18n="key"` (or `data-i18n-attr="attribute:key"`) in `index.html`. Change the English there and the Thai under the same key in `assets/js/i18n-th.js`. New text needs a new key in both places; the tests fail if a key has no Thai text. The page sets `lang="th"` when Thai is showing, and the blog section keeps `lang="en"`, so screen readers use the right voice ([W3C: declaring language in HTML](https://www.w3.org/International/questions/qa-html-language-declarations), [WCAG 3.1.2 Language of Parts](https://www.w3.org/WAI/WCAG21/Understanding/language-of-parts.html)).
+5. **Check the page** against the [design checklist](#design-checklist-before-each-change) below.
+6. **Open a pull request** to `master`. The site goes live after it is merged.
 
 ---
 

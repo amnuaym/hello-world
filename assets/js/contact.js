@@ -29,7 +29,9 @@
 	/**
 	 * Check the visitor's input.
 	 * @param {{name: string, email: string, subject: string, message: string}} fields
-	 * @returns {Readonly<{valid: boolean, errors: Readonly<Record<string, string>>}>}
+	 * @returns {Readonly<{valid: boolean, errors: Readonly<Record<string, string>>, codes: Readonly<Record<string, string>>}>}
+	 *   errors holds English messages; codes holds the same problems as short codes
+	 *   ("empty", "too-long" or "invalid") so the page can show them in Thai too.
 	 * @throws {TypeError} when fields is not an object or a field is not a string.
 	 */
 	function validateContactFields(fields) {
@@ -47,34 +49,44 @@
 		const subject = fields.subject.trim();
 		const message = fields.message.trim();
 		const errors = {};
+		const codes = {};
 
 		if (name === "") {
 			errors.name = "Please enter your name.";
+			codes.name = "empty";
 		} else if (name.length > LIMITS.name) {
 			errors.name = `Please keep your name under ${LIMITS.name} characters.`;
+			codes.name = "too-long";
 		}
 
 		if (email === "") {
 			errors.email = "Please enter your email address.";
+			codes.email = "empty";
 		} else if (email.length > LIMITS.email || !EMAIL_PATTERN.test(email)) {
 			errors.email = "Please enter a valid email address, like name@example.com.";
+			codes.email = "invalid";
 		}
 
 		if (subject === "") {
 			errors.subject = "Please enter a subject.";
+			codes.subject = "empty";
 		} else if (subject.length > LIMITS.subject) {
 			errors.subject = `Please keep the subject under ${LIMITS.subject} characters.`;
+			codes.subject = "too-long";
 		}
 
 		if (message === "") {
 			errors.message = "Please write a message.";
+			codes.message = "empty";
 		} else if (message.length > LIMITS.message) {
 			errors.message = `Please keep your message under ${LIMITS.message} characters.`;
+			codes.message = "too-long";
 		}
 
 		return Object.freeze({
 			valid: Object.keys(errors).length === 0,
-			errors: Object.freeze(errors)
+			errors: Object.freeze(errors),
+			codes: Object.freeze(codes)
 		});
 	}
 
