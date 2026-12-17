@@ -628,7 +628,7 @@ class TestEducation(unittest.TestCase):
                 self.assertGreaterEqual(tags.count("<li>"), 2, "expected at least two tags")
 
     def test_engineering_tags_requested_by_owner(self) -> None:
-        engineering = self.entries[2]
+        engineering = self.entries[2].split('<ul class="tags"')[1].split("</ul>")[0]
         for tag in ("Microwave", "Radio Frequency Management", "Mobile Networking", "High-Speed Backbone Connection"):
             with self.subTest(tag=tag):
                 self.assertIn(f"<li>{tag}</li>", engineering)
