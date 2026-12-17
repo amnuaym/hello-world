@@ -409,6 +409,11 @@ class TestWorkExperience(unittest.TestCase):
         cls.source = without_i18n_keys((REPO_ROOT / "index.html").read_text(encoding="utf-8"))
         cls.page = parse_page(REPO_ROOT / "index.html")
 
+    def test_years_of_experience_read_25_plus(self) -> None:
+        """Owner's request 2026-12-17: "25+ years", never a flat "25 years"."""
+        self.assertIn(">25+ years of making technology work for the business</h2>", self.source)
+        self.assertNotRegex(self.source, r"(?<!than )(?<!\+ )\b25 years")
+
     def test_section_exists_and_is_in_navigation(self) -> None:
         self.assertIn("experience", self.page.ids())
         self.assertIn("#experience", {a.get("href") for a in self.page.find("a")})

@@ -1,5 +1,10 @@
 # Release Notes
 
+## Version 1.6.4 (2026-12-17)
+
+### Changes
+- **Years of experience**: now "25+ years" in headings and short labels, and "more than 25 years" in sentences and the search description, in English and Thai ("กว่า 25 ปี").
+
 ## Version 1.6.3 (2026-12-17)
 
 ### Changes
