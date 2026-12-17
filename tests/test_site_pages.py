@@ -415,7 +415,7 @@ class TestWorkExperience(unittest.TestCase):
 
     def test_every_role_has_dates_title_company_summary_and_tags(self) -> None:
         jobs = self.source.split('<li class="job">')[1:]
-        self.assertEqual(len(jobs), 11)
+        self.assertEqual(len(jobs), 12)
         for job in jobs:
             entry = job.split("</li>\n\t\t\t\t\t<li class=\"job\">")[0]
             with self.subTest(entry=entry[:80]):
@@ -431,8 +431,21 @@ class TestWorkExperience(unittest.TestCase):
         import re
         experience = self.source.split('id="experience"')[1].split("</section>")[0]
         starts = [int(y) for y in re.findall(r'<p class="when"[^>]*>(?:[A-Za-z]{3} )?(\d{4})', experience)]
-        self.assertEqual(len(starts), 11)
+        self.assertEqual(len(starts), 12)
         self.assertEqual(starts, sorted(starts, reverse=True))
+
+    def test_freelance_role_requested_by_owner(self) -> None:
+        """Newest role (owner's request 2026-12-17): May 2026 to now, with the owner's areas and skills."""
+        experience = self.source.split('id="experience"')[1].split("</section>")[0]
+        first = experience.split('<li class="job">')[1]
+        self.assertIn('aria-label="May 2026 to now">May 2026 &mdash; Present</p>', first)
+        self.assertIn("<h3>Freelance Consultant</h3>", first)
+        for words in ("accounting and tax planning", "governance consulting to financial services", "AI harnesses"):
+            with self.subTest(summary=words):
+                self.assertIn(words, first)
+        for tag in ("Tax planning", "Agentic Development Framework", "ITMX CFR", "SEC DA Governance", "AI Harness"):
+            with self.subTest(tag=tag):
+                self.assertIn(f"<li>{tag}</li>", first)
 
     def test_group_cto_tags_requested_by_owner(self) -> None:
         cto = self.source.split("Group Chief Technology Officer</h3>")[1].split("</ul>")[0]
@@ -607,7 +620,7 @@ class TestEducation(unittest.TestCase):
                 self.assertGreaterEqual(tags.count("<li>"), 2, "expected at least two tags")
 
     def test_education_entries_do_not_change_the_work_experience_count(self) -> None:
-        self.assertEqual(self.source.count('<li class="job">'), 11)
+        self.assertEqual(self.source.count('<li class="job">'), 12)
 
 
 class TestLanguageSwitch(unittest.TestCase):

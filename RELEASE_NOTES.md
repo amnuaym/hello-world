@@ -1,5 +1,15 @@
 # Release Notes
 
+## Version 1.6.0 (2026-12-17)
+
+### Summary
+New newest role in Work Experience: Freelance Consultant, May 2026 to now.
+
+### Changes
+- **Work Experience**: new first entry "Freelance Consultant" (Independent), May 2026 to Present. Summary covers accounting and tax planning for SMEs (small and medium-sized enterprises), governance consulting for financial services, and AI harness research and implementation. Tags: Freelance, Accounting for SMEs, Tax planning, Financial service governance, AI Harness, Agentic Development Framework, ITMX CFR, SEC DA Governance.
+- **Thai version**: Thai text for the new entry's dates, summary and company line. Title and tags stay English, like the other roles.
+- **Tests**: role count is now 12, and a new test checks the freelance entry and its tags.
+
 ## Version 1.5.0 (2026-12-17)
 
 ### Summary
