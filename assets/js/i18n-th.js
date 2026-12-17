@@ -134,6 +134,10 @@
 	"edutag.telecommunication-engineering": "วิศวกรรมโทรคมนาคม",
 	"edutag.teaching-assistant": "ผู้ช่วยสอน",
 	"edutag.computer-club-instructor": "วิทยากรชมรมคอมพิวเตอร์",
+	"edutag.microwave": "ไมโครเวฟ",
+	"edutag.radio-frequency-management": "การบริหารคลื่นความถี่วิทยุ",
+	"edutag.mobile-networking": "เครือข่ายโทรศัพท์เคลื่อนที่",
+	"edutag.high-speed-backbone-connection": "การเชื่อมต่อเครือข่ายหลักความเร็วสูง",
 
 	// Blog (the posts themselves stay in English)
 	"blog.english-only": "บล็อกมีเฉพาะภาษาอังกฤษ (English only)",

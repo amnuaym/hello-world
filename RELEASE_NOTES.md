@@ -1,5 +1,10 @@
 # Release Notes
 
+## Version 1.6.2 (2026-12-17)
+
+### Changes
+- **Education**: the Electrical Engineering entry has four more tags: Microwave, Radio Frequency Management, Mobile Networking and High-Speed Backbone Connection, with Thai text for each.
+
 ## Version 1.6.1 (2026-12-17)
 
 ### Summary

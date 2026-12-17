@@ -627,6 +627,12 @@ class TestEducation(unittest.TestCase):
                 tags = entry.split('<ul class="tags"')[1].split("</ul>")[0]
                 self.assertGreaterEqual(tags.count("<li>"), 2, "expected at least two tags")
 
+    def test_engineering_tags_requested_by_owner(self) -> None:
+        engineering = self.entries[2]
+        for tag in ("Microwave", "Radio Frequency Management", "Mobile Networking", "High-Speed Backbone Connection"):
+            with self.subTest(tag=tag):
+                self.assertIn(f"<li>{tag}</li>", engineering)
+
     def test_education_entries_do_not_change_the_work_experience_count(self) -> None:
         self.assertEqual(self.source.count('<li class="job">'), 12)
 
