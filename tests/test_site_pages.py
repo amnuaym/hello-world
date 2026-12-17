@@ -414,6 +414,13 @@ class TestWorkExperience(unittest.TestCase):
         self.assertIn(">25+ years of making technology work for the business</h2>", self.source)
         self.assertNotRegex(self.source, r"(?<!than )(?<!\+ )\b25 years")
 
+    def test_about_mentions_points_requested_by_owner(self) -> None:
+        """Owner's request 2026-12-17: multinational career, end-to-end delivery, registered accountant, Thai regulations."""
+        about = self.source.split('<section id="about"')[1].split("</section>")[0]
+        for words in ("multinational companies", "end-to-end technology delivery", "registered accountant", "business regulations in Thailand"):
+            with self.subTest(words=words):
+                self.assertIn(words, about)
+
     def test_section_exists_and_is_in_navigation(self) -> None:
         self.assertIn("experience", self.page.ids())
         self.assertIn("#experience", {a.get("href") for a in self.page.find("a")})

@@ -1,5 +1,10 @@
 # Release Notes
 
+## Version 1.6.5 (2026-12-17)
+
+### Changes
+- **About**: the first paragraph now says the career was almost entirely with multinational companies, mentions end-to-end technology delivery, and that Amnuay is a registered accountant who fully understands business regulations in Thailand (English and Thai). Small spacing fixes in the Thai text around "กว่า 25 ปี".
+
 ## Version 1.6.4 (2026-12-17)
 
 ### Changes
