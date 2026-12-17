@@ -1,5 +1,10 @@
 # Release Notes
 
+## Version 1.6.3 (2026-12-17)
+
+### Changes
+- **Education intro**: no longer says "all from universities in Bangkok, Thailand". It now mentions degrees from universities in Thailand, international certifications and sit-in study at a leading university in the United States (English and Thai).
+
 ## Version 1.6.2 (2026-12-17)
 
 ### Changes

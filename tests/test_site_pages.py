@@ -627,6 +627,13 @@ class TestEducation(unittest.TestCase):
                 tags = entry.split('<ul class="tags"')[1].split("</ul>")[0]
                 self.assertGreaterEqual(tags.count("<li>"), 2, "expected at least two tags")
 
+    def test_intro_is_not_limited_to_bangkok(self) -> None:
+        """Owner's request 2026-12-17: mention international certifications and US study, not only Bangkok."""
+        intro = self.source.split('<h2 id="education-title">')[1].split("</p>")[0]
+        self.assertNotIn("Bangkok", intro)
+        self.assertIn("international certifications", intro)
+        self.assertIn("United States", intro)
+
     def test_engineering_tags_requested_by_owner(self) -> None:
         engineering = self.entries[2].split('<ul class="tags"')[1].split("</ul>")[0]
         for tag in ("Microwave", "Radio Frequency Management", "Mobile Networking", "High-Speed Backbone Connection"):
