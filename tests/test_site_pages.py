@@ -434,6 +434,14 @@ class TestWorkExperience(unittest.TestCase):
         self.assertEqual(len(starts), 12)
         self.assertEqual(starts, sorted(starts, reverse=True))
 
+    def test_career_path_is_newest_first(self) -> None:
+        """The dotted career line starts at "now" (owner's request 2026-12-17), on desktop and mobile alike."""
+        career = self.source.split('<section class="career"')[1].split("</section>")[0]
+        self.assertIn("<ol reversed>", career)
+        steps = re.findall(r"<li[^>]*>([^<]+)</li>", career)
+        self.assertEqual(steps, ["Organization leader", "Team leader", "Project manager", "Solution architect", "Technical engineer"])
+        self.assertRegex(career, r'<ol reversed>\s*<li class="now">Organization leader</li>')
+
     def test_freelance_role_requested_by_owner(self) -> None:
         """Newest role (owner's request 2026-12-17): May 2026 to now, with the owner's areas and skills."""
         experience = self.source.split('id="experience"')[1].split("</section>")[0]

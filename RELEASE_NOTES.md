@@ -1,5 +1,14 @@
 # Release Notes
 
+## Version 1.6.1 (2026-12-17)
+
+### Summary
+The dotted career path line now reads newest first.
+
+### Changes
+- **Career path**: starts with "Organization leader" (the highlighted "now" dot) and ends with "Technical engineer", left to right on wide screens and top to bottom on phones. Same order as the Work Experience timeline. The list uses `<ol reversed>` so screen readers count down too.
+- **Tests**: new check for the order.
+
 ## Version 1.6.0 (2026-12-17)
 
 ### Summary
