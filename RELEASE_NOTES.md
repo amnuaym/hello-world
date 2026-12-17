@@ -1,5 +1,68 @@
 # Release Notes
 
+## Version 1.6.5 (2026-12-17)
+
+### Changes
+- **About**: the first paragraph now says the career was almost entirely with multinational companies, mentions end-to-end technology delivery, and that Amnuay is a registered accountant who fully understands business regulations in Thailand (English and Thai). Small spacing fixes in the Thai text around "กว่า 25 ปี".
+
+## Version 1.6.4 (2026-12-17)
+
+### Changes
+- **Years of experience**: now "25+ years" in headings and short labels, and "more than 25 years" in sentences and the search description, in English and Thai ("กว่า 25 ปี").
+
+## Version 1.6.3 (2026-12-17)
+
+### Changes
+- **Education intro**: no longer says "all from universities in Bangkok, Thailand". It now mentions degrees from universities in Thailand, international certifications and sit-in study at a leading university in the United States (English and Thai).
+
+## Version 1.6.2 (2026-12-17)
+
+### Changes
+- **Education**: the Electrical Engineering entry has four more tags: Microwave, Radio Frequency Management, Mobile Networking and High-Speed Backbone Connection, with Thai text for each.
+
+## Version 1.6.1 (2026-12-17)
+
+### Summary
+The dotted career path line now reads newest first.
+
+### Changes
+- **Career path**: starts with "Organization leader" (the highlighted "now" dot) and ends with "Technical engineer", left to right on wide screens and top to bottom on phones. Same order as the Work Experience timeline. The list uses `<ol reversed>` so screen readers count down too.
+- **Tests**: new check for the order.
+
+## Version 1.6.0 (2026-12-17)
+
+### Summary
+New newest role in Work Experience: Freelance Consultant, May 2026 to now.
+
+### Changes
+- **Work Experience**: new first entry "Freelance Consultant" (Independent), May 2026 to Present. Summary covers accounting and tax planning for SMEs (small and medium-sized enterprises), governance consulting for financial services, and AI harness research and implementation. Tags: Freelance, Accounting for SMEs, Tax planning, Financial service governance, AI Harness, Agentic Development Framework, ITMX CFR, SEC DA Governance.
+- **Thai version**: Thai text for the new entry's dates, summary and company line. Title and tags stay English, like the other roles.
+- **Tests**: role count is now 12, and a new test checks the freelance entry and its tags.
+
+## Version 1.5.0 (2026-12-17)
+
+### Summary
+The home page now has a Thai (ไทย) version. English loads first; an EN / ไทย switch sits at the top right. The blog is marked English only.
+
+### Changes
+- **Language switch**: two buttons, EN and ไทย, at the top right of the header (under the menu on phones). The page always opens in English. A visitor who picks Thai keeps Thai while they move around the site in the same browser tab (for example, opening a blog post and coming back). Closing the tab forgets the choice. The switch needs JavaScript, so it is hidden when JavaScript is off and the page simply stays in English.
+- **Thai text**: the menu, intro, career path, Portfolio, Work Experience summaries and dates, Education (degrees, universities, summaries, tags), About, Contact (labels, button, error and status messages), photo and QR code dialogs, footer, page title and search description. Image descriptions and screen reader labels are translated too. Company names, job titles, skill tags and certifications stay in English because they are proper names or industry terms.
+- **Blog**: stays English. The blog section on the home page shows an "EN" badge with "The blog is in English only." (in Thai when Thai is showing), and each blog page shows "English only" with a Thai line.
+- **Thai fonts**: when Thai is showing, the page uses fonts that have Thai letters (Noto Sans Thai, Leelawadee UI, Sukhumvit Set, Thonburi) and a taller line height for headings so Thai vowel and tone marks are not cut.
+- **Contact form**: `contact.js` now also returns short error codes (`empty`, `too-long`, `invalid`) so `site.js` can show each message in the visitor's language. Messages on screen change language when the visitor switches.
+- **Tests**: new `tests/i18n.test.js` (language logic edge cases, every page key has Thai text, every Thai text is used and contains Thai letters, blog keeps English). `tests/test_site_pages.py` has a new `TestLanguageSwitch` class. `tests/contact.test.js` checks the new error codes.
+
+## Version 1.4.0 (2026-12-17)
+
+### Summary
+New Education section, in the same timeline style as Work Experience.
+
+### Changes
+- **Education section**: three degrees from the June 2026 CV (curriculum vitae), newest first: Bachelor of Accounting (University of the Thai Chamber of Commerce, 2019 to 2021), MBA (Master of Business Administration, Rangsit University, 2008 to 2010) and Electrical Engineering (Thammasat University, 1996 to 2000). Same layout as Work Experience: dates on the left, degree, university, a 2 to 3 sentence summary and pill tags on the right, stacked on mobile, with the same hover tint. It reuses the existing timeline styles, so no CSS (Cascading Style Sheets) change was needed.
+- **Electrical Engineering tags** (owner request): Microwave, Radio Frequency Management, Mobile Networking, High-Speed Backbone Connection.
+- **Menu**: new "Education" link after "Experience".
+- **Tests**: `tests/test_site_pages.py` has a new `TestEducation` class (section and menu link, position, degree, university, dates, GPA, summary length, tags). The Work Experience order test now looks only inside its own section.
+
 ## Version 1.3.1 (2026-12-16)
 
 ### Summary

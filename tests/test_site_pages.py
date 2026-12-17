@@ -13,6 +13,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Dict, Final, List, Optional, Tuple
 from urllib.parse import urlsplit, unquote
+import re
 import unittest
 
 
@@ -134,6 +135,22 @@ def resolve_local_target(page: Path, reference: str) -> Optional[Tuple[Path, str
     return (target, parts.fragment)
 
 
+I18N_ATTRIBUTE: Final["re.Pattern[str]"] = re.compile(r'\sdata-i18n(?:-attr)?="[^"]*"')
+
+
+def without_i18n_keys(source: str) -> str:
+    """
+    Remove the language-switch attributes (data-i18n and data-i18n-attr) from HTML,
+    so markup checks written for the English page still read the same.
+
+    Raises:
+        TypeError: if source is not a str.
+    """
+    if not isinstance(source, str):
+        raise TypeError(f"Expected str, got {type(source).__name__}")
+    return I18N_ATTRIBUTE.sub("", source)
+
+
 class TestEveryPage(unittest.TestCase):
     """Checks that apply to the home page and every blog post."""
 
@@ -222,7 +239,7 @@ class TestHomePage(unittest.TestCase):
         cls.page = parse_page(REPO_ROOT / "index.html")
 
     def test_title_is_descriptive(self) -> None:
-        source = (REPO_ROOT / "index.html").read_text(encoding="utf-8")
+        source = without_i18n_keys((REPO_ROOT / "index.html").read_text(encoding="utf-8"))
         self.assertIn("<title>Amnuay Mekchompu | Technology and Transformation Leader</title>", source)
 
     def test_contact_form_is_wired_to_mail_app(self) -> None:
@@ -231,6 +248,7 @@ class TestHomePage(unittest.TestCase):
         self.assertRegex(forms[0].get("data-recipient") or "", r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
         scripts = [s.get("src") for s in self.page.find("script")]
         self.assertEqual(scripts, [
+            "assets/js/i18n.js", "assets/js/i18n-th.js", "assets/js/i18n-page.js",
             "assets/js/contact.js", "assets/js/site.js",
             "assets/js/scroll-fade.js", "assets/js/scroll-fade-page.js",
             "assets/js/zoom-dialog.js",
@@ -388,8 +406,20 @@ class TestWorkExperience(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.source = (REPO_ROOT / "index.html").read_text(encoding="utf-8")
+        cls.source = without_i18n_keys((REPO_ROOT / "index.html").read_text(encoding="utf-8"))
         cls.page = parse_page(REPO_ROOT / "index.html")
+
+    def test_years_of_experience_read_25_plus(self) -> None:
+        """Owner's request 2026-12-17: "25+ years", never a flat "25 years"."""
+        self.assertIn(">25+ years of making technology work for the business</h2>", self.source)
+        self.assertNotRegex(self.source, r"(?<!than )(?<!\+ )\b25 years")
+
+    def test_about_mentions_points_requested_by_owner(self) -> None:
+        """Owner's request 2026-12-17: multinational career, end-to-end delivery, registered accountant, Thai regulations."""
+        about = self.source.split('<section id="about"')[1].split("</section>")[0]
+        for words in ("multinational companies", "end-to-end technology delivery", "registered accountant", "business regulations in Thailand"):
+            with self.subTest(words=words):
+                self.assertIn(words, about)
 
     def test_section_exists_and_is_in_navigation(self) -> None:
         self.assertIn("experience", self.page.ids())
@@ -397,7 +427,7 @@ class TestWorkExperience(unittest.TestCase):
 
     def test_every_role_has_dates_title_company_summary_and_tags(self) -> None:
         jobs = self.source.split('<li class="job">')[1:]
-        self.assertEqual(len(jobs), 11)
+        self.assertEqual(len(jobs), 12)
         for job in jobs:
             entry = job.split("</li>\n\t\t\t\t\t<li class=\"job\">")[0]
             with self.subTest(entry=entry[:80]):
@@ -411,9 +441,31 @@ class TestWorkExperience(unittest.TestCase):
 
     def test_roles_are_newest_first(self) -> None:
         import re
-        starts = [int(y) for y in re.findall(r'<p class="when"[^>]*>(?:[A-Za-z]{3} )?(\d{4})', self.source)]
-        self.assertEqual(len(starts), 11)
+        experience = self.source.split('id="experience"')[1].split("</section>")[0]
+        starts = [int(y) for y in re.findall(r'<p class="when"[^>]*>(?:[A-Za-z]{3} )?(\d{4})', experience)]
+        self.assertEqual(len(starts), 12)
         self.assertEqual(starts, sorted(starts, reverse=True))
+
+    def test_career_path_is_newest_first(self) -> None:
+        """The dotted career line starts at "now" (owner's request 2026-12-17), on desktop and mobile alike."""
+        career = self.source.split('<section class="career"')[1].split("</section>")[0]
+        self.assertIn("<ol reversed>", career)
+        steps = re.findall(r"<li[^>]*>([^<]+)</li>", career)
+        self.assertEqual(steps, ["Organization leader", "Team leader", "Project manager", "Solution architect", "Technical engineer"])
+        self.assertRegex(career, r'<ol reversed>\s*<li class="now">Organization leader</li>')
+
+    def test_freelance_role_requested_by_owner(self) -> None:
+        """Newest role (owner's request 2026-12-17): May 2026 to now, with the owner's areas and skills."""
+        experience = self.source.split('id="experience"')[1].split("</section>")[0]
+        first = experience.split('<li class="job">')[1]
+        self.assertIn('aria-label="May 2026 to now">May 2026 &mdash; Present</p>', first)
+        self.assertIn("<h3>Freelance Consultant</h3>", first)
+        for words in ("accounting and tax planning", "governance consulting to financial services", "AI harnesses"):
+            with self.subTest(summary=words):
+                self.assertIn(words, first)
+        for tag in ("Tax planning", "Agentic Development Framework", "ITMX CFR", "SEC DA Governance", "AI Harness"):
+            with self.subTest(tag=tag):
+                self.assertIn(f"<li>{tag}</li>", first)
 
     def test_group_cto_tags_requested_by_owner(self) -> None:
         cto = self.source.split("Group Chief Technology Officer</h3>")[1].split("</ul>")[0]
@@ -534,6 +586,134 @@ def contrast_ratio(foreground: str, background: str) -> float:
 
     lighter, darker = sorted((luminance(foreground), luminance(background)), reverse=True)
     return (lighter + 0.05) / (darker + 0.05)
+
+
+class TestEducation(unittest.TestCase):
+    """The Education timeline, built from the CV in the same style as Work Experience."""
+
+    EXPECTED = (
+        ("2019", "2021", "Bachelor of Accounting", "University of the Thai Chamber of Commerce", "3.37"),
+        ("2008", "2010", "Master of Business Administration (MBA)", "Rangsit University", "3.92"),
+        ("1996", "2000", "Electrical Engineering", "Thammasat University", "3.07"),
+    )
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.source = without_i18n_keys((REPO_ROOT / "index.html").read_text(encoding="utf-8"))
+        cls.page = parse_page(REPO_ROOT / "index.html")
+        parts = cls.source.split('<section id="education"')
+        if len(parts) != 2:
+            raise AssertionError(f"expected exactly one education section, found {len(parts) - 1}")
+        cls.section = parts[1].split("</section>")[0]
+        cls.entries = cls.section.split('<li class="job school">')[1:]
+
+    def test_section_exists_and_is_in_navigation_after_experience(self) -> None:
+        self.assertIn("education", self.page.ids())
+        hrefs = [a.get("href") for a in self.page.find("a")]
+        self.assertIn("#education", hrefs)
+        self.assertEqual(hrefs.index("#education"), hrefs.index("#experience") + 1)
+
+    def test_section_sits_between_experience_and_blog(self) -> None:
+        order = [self.source.index(f'<section id="{name}"') for name in ("experience", "education", "blog")]
+        self.assertEqual(order, sorted(order))
+
+    def test_uses_the_same_timeline_layout_as_work_experience(self) -> None:
+        self.assertIn('<ol class="jobs schools">', self.section)
+        self.assertEqual(len(self.entries), len(self.EXPECTED))
+
+    def test_degrees_match_the_cv_newest_first(self) -> None:
+        for entry, (start, end, degree, school, gpa) in zip(self.entries, self.EXPECTED):
+            with self.subTest(degree=degree):
+                self.assertIn(f'<p class="when" aria-label="{start} to {end}">{start} &mdash; {end}</p>', entry)
+                self.assertIn(f"<h3>{degree}</h3>", entry)
+                self.assertIn(f'<p class="org">{school}</p>', entry)
+                self.assertIn("GPA", entry)
+                self.assertIn(f"{gpa} out of 4", entry)
+
+    def test_every_entry_has_a_two_to_three_sentence_summary_and_tags(self) -> None:
+        for entry in self.entries:
+            with self.subTest(entry=entry[:80]):
+                summary = entry.split('<p class="summary">')[1].split("</p>")[0]
+                sentences = [s for s in summary.split(". ") if s.strip()]
+                self.assertTrue(2 <= len(sentences) <= 3, f"expected 2-3 sentences, got {len(sentences)}")
+                tags = entry.split('<ul class="tags"')[1].split("</ul>")[0]
+                self.assertGreaterEqual(tags.count("<li>"), 2, "expected at least two tags")
+
+    def test_intro_is_not_limited_to_bangkok(self) -> None:
+        """Owner's request 2026-12-17: mention international certifications and US study, not only Bangkok."""
+        intro = self.source.split('<h2 id="education-title">')[1].split("</p>")[0]
+        self.assertNotIn("Bangkok", intro)
+        self.assertIn("international certifications", intro)
+        self.assertIn("United States", intro)
+
+    def test_engineering_tags_requested_by_owner(self) -> None:
+        engineering = self.entries[2].split('<ul class="tags"')[1].split("</ul>")[0]
+        for tag in ("Microwave", "Radio Frequency Management", "Mobile Networking", "High-Speed Backbone Connection"):
+            with self.subTest(tag=tag):
+                self.assertIn(f"<li>{tag}</li>", engineering)
+
+    def test_education_entries_do_not_change_the_work_experience_count(self) -> None:
+        self.assertEqual(self.source.count('<li class="job">'), 12)
+
+
+class TestLanguageSwitch(unittest.TestCase):
+    """English / Thai switch: English loads first, switch sits in the top header, blog stays English."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.source = (REPO_ROOT / "index.html").read_text(encoding="utf-8")
+        cls.page = parse_page(REPO_ROOT / "index.html")
+        cls.header = cls.source.split('<header class="site-header">')[1].split("</header>")[0]
+
+    def test_page_is_english_by_default(self) -> None:
+        self.assertIn('<html lang="en">', self.source)
+        english = [b for b in self.page.find("button") if b.get("data-lang") == "en"]
+        self.assertEqual(len(english), 1)
+        self.assertEqual(english[0].get("aria-pressed"), "true")
+
+    def test_switch_is_in_the_top_header_with_both_languages(self) -> None:
+        self.assertIn('class="lang-switch"', self.header)
+        buttons = [b for b in self.page.find("button") if b.get("class") == "lang-option"]
+        self.assertEqual([b.get("data-lang") for b in buttons], ["en", "th"])
+        self.assertEqual([b.get("lang") for b in buttons], ["en", "th"])
+        for button in buttons:
+            with self.subTest(language=button.get("data-lang")):
+                self.assertEqual(button.get("type"), "button")
+                self.assertIn(button.get("aria-pressed"), ("true", "false"))
+                self.assertTrue(button.get("aria-label"))
+
+    def test_switch_is_hidden_until_javascript_runs(self) -> None:
+        groups = [t for t in self.page.find("div") if t.get("class") == "lang-switch"]
+        self.assertEqual(len(groups), 1)
+        self.assertEqual(groups[0].get("role"), "group")
+        self.assertIsNotNone(groups[0].get("hidden"))
+
+    def test_blog_section_is_marked_english_only(self) -> None:
+        sections = [t for t in self.page.find("section") if t.get("id") == "blog"]
+        self.assertEqual(len(sections), 1)
+        self.assertEqual(sections[0].get("lang"), "en")
+        self.assertIn("The blog is in English only.", self.page.text)
+
+    def test_every_blog_page_says_english_only_in_both_languages(self) -> None:
+        for path in (REPO_ROOT / "blog" / "post-1.html", REPO_ROOT / "blog" / "post-2.html", REPO_ROOT / "blog" / "private.html"):
+            with self.subTest(page=path.name):
+                source = path.read_text(encoding="utf-8")
+                self.assertIn('<html lang="en">', source)
+                self.assertIn('<p class="lang-note"><span class="lang-badge">EN</span> English only', source)
+                self.assertRegex(source, r'<span lang="th">[\u0E00-\u0E7F ]+</span>')
+
+    def test_language_switch_styles_exist(self) -> None:
+        css = (REPO_ROOT / "assets" / "css" / "site.css").read_text(encoding="utf-8")
+        for selector in (".lang-switch", ".lang-option[aria-pressed=\"true\"]", ".lang-option:focus-visible", "html:lang(th)"):
+            with self.subTest(selector=selector):
+                self.assertIn(selector, css)
+
+    def test_without_i18n_keys_helper(self) -> None:
+        self.assertEqual(without_i18n_keys('<p class="a" data-i18n="x.y">Hi</p>'), '<p class="a">Hi</p>')
+        self.assertEqual(without_i18n_keys('<b data-i18n-attr="title:a.b" title="t">'), '<b title="t">')
+        self.assertEqual(without_i18n_keys(""), "")
+        with self.assertRaises(TypeError):
+            without_i18n_keys(None)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":
