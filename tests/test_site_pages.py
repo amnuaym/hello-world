@@ -411,7 +411,8 @@ class TestWorkExperience(unittest.TestCase):
 
     def test_roles_are_newest_first(self) -> None:
         import re
-        starts = [int(y) for y in re.findall(r'<p class="when"[^>]*>(?:[A-Za-z]{3} )?(\d{4})', self.source)]
+        experience = self.source.split('id="experience"')[1].split("</section>")[0]
+        starts = [int(y) for y in re.findall(r'<p class="when"[^>]*>(?:[A-Za-z]{3} )?(\d{4})', experience)]
         self.assertEqual(len(starts), 11)
         self.assertEqual(starts, sorted(starts, reverse=True))
 
@@ -534,6 +535,61 @@ def contrast_ratio(foreground: str, background: str) -> float:
 
     lighter, darker = sorted((luminance(foreground), luminance(background)), reverse=True)
     return (lighter + 0.05) / (darker + 0.05)
+
+
+class TestEducation(unittest.TestCase):
+    """The Education timeline, built from the CV in the same style as Work Experience."""
+
+    EXPECTED = (
+        ("2019", "2021", "Bachelor of Accounting", "University of the Thai Chamber of Commerce", "3.37"),
+        ("2008", "2010", "Master of Business Administration (MBA)", "Rangsit University", "3.92"),
+        ("1996", "2000", "Electrical Engineering", "Thammasat University", "3.07"),
+    )
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.source = (REPO_ROOT / "index.html").read_text(encoding="utf-8")
+        cls.page = parse_page(REPO_ROOT / "index.html")
+        parts = cls.source.split('<section id="education"')
+        if len(parts) != 2:
+            raise AssertionError(f"expected exactly one education section, found {len(parts) - 1}")
+        cls.section = parts[1].split("</section>")[0]
+        cls.entries = cls.section.split('<li class="job school">')[1:]
+
+    def test_section_exists_and_is_in_navigation_after_experience(self) -> None:
+        self.assertIn("education", self.page.ids())
+        hrefs = [a.get("href") for a in self.page.find("a")]
+        self.assertIn("#education", hrefs)
+        self.assertEqual(hrefs.index("#education"), hrefs.index("#experience") + 1)
+
+    def test_section_sits_between_experience_and_blog(self) -> None:
+        order = [self.source.index(f'<section id="{name}"') for name in ("experience", "education", "blog")]
+        self.assertEqual(order, sorted(order))
+
+    def test_uses_the_same_timeline_layout_as_work_experience(self) -> None:
+        self.assertIn('<ol class="jobs schools">', self.section)
+        self.assertEqual(len(self.entries), len(self.EXPECTED))
+
+    def test_degrees_match_the_cv_newest_first(self) -> None:
+        for entry, (start, end, degree, school, gpa) in zip(self.entries, self.EXPECTED):
+            with self.subTest(degree=degree):
+                self.assertIn(f'<p class="when" aria-label="{start} to {end}">{start} &mdash; {end}</p>', entry)
+                self.assertIn(f"<h3>{degree}</h3>", entry)
+                self.assertIn(f'<p class="org">{school}</p>', entry)
+                self.assertIn("GPA", entry)
+                self.assertIn(f"{gpa} out of 4", entry)
+
+    def test_every_entry_has_a_two_to_three_sentence_summary_and_tags(self) -> None:
+        for entry in self.entries:
+            with self.subTest(entry=entry[:80]):
+                summary = entry.split('<p class="summary">')[1].split("</p>")[0]
+                sentences = [s for s in summary.split(". ") if s.strip()]
+                self.assertTrue(2 <= len(sentences) <= 3, f"expected 2-3 sentences, got {len(sentences)}")
+                tags = entry.split('<ul class="tags"')[1].split("</ul>")[0]
+                self.assertGreaterEqual(tags.count("<li>"), 2, "expected at least two tags")
+
+    def test_education_entries_do_not_change_the_work_experience_count(self) -> None:
+        self.assertEqual(self.source.count('<li class="job">'), 11)
 
 
 if __name__ == "__main__":

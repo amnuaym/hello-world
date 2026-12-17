@@ -1,6 +1,6 @@
 # hello-world: Amnuay's personal website
 
-Welcome! This repository holds my personal website: a home page with my portfolio, work experience, blog, about and contact sections, plus blog posts. It keeps growing over time, so some parts are still a work in progress.
+Welcome! This repository holds my personal website: a home page with my portfolio, work experience, education, blog, about and contact sections, plus blog posts. It keeps growing over time, so some parts are still a work in progress.
 
 - **Live site:** <https://amnuaym.github.io/hello-world/> (GitHub Pages gives a project site the address `<owner>.github.io/<repository>`, see [GitHub Docs: What is GitHub Pages?](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages))
 - **Source code:** <https://github.com/amnuaym/hello-world>
@@ -27,7 +27,7 @@ Welcome! This repository holds my personal website: a home page with my portfoli
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | The home page: Intro, career path, Portfolio, Work Experience, Blog, About and Contact sections. |
+| `index.html` | The home page: Intro, career path, Portfolio, Work Experience, Education, Blog, About and Contact sections. |
 | `blog/` | Blog posts, each with its sources listed at the end. |
 | `assets/css/site.css` | The site's styles (Cascading Style Sheets, CSS). Colours and font weights are set once at the top. `main.css` and `assets/sass/` are the old template styles, kept but no longer used. |
 | `assets/js/contact.js`, `assets/js/site.js` | Scripts (JavaScript) for the contact form: it opens the visitor's mail app with the message filled in. |
@@ -85,7 +85,7 @@ These notes explain the ideas this site follows. Each point links to the origina
 - **Flexible images**: `max-width: 100%`, plus `srcset` and `sizes` so small screens download smaller pictures.
 - **Relative units** such as `rem` and `%` for text and spacing.
 
-**On this site.** `assets/css/site.css` uses CSS Grid and Flexbox with breakpoints at 900 and 640 pixels. On phones the cards, the work experience timeline and the career path stack into one column.
+**On this site.** `assets/css/site.css` uses CSS Grid and Flexbox with breakpoints at 900 and 640 pixels. On phones the cards, the work experience and education timelines and the career path stack into one column.
 
 **Done.** The viewport tag no longer has `user-scalable=no`, which MDN warns "prevents people experiencing low vision conditions from being able to read and understand page content" ([MDN: viewport meta tag](https://developer.mozilla.org/en-US/docs/Web/HTML/Viewport_meta_tag)). Visitors can zoom.
 
@@ -131,7 +131,7 @@ These notes explain the ideas this site follows. Each point links to the origina
 **What this means for a personal site:**
 
 - The top menu stays visible on larger screens, so visitors always know where they can go (heuristic 1).
-- Menu names are plain words: Portfolio, Experience, Blog, About, Contact (heuristic 2).
+- Menu names are plain words: Portfolio, Experience, Education, Blog, About, Contact (heuristic 2).
 - Every page part uses the same fonts, colors and button styles (heuristic 4).
 - Show only what helps the visitor; remove leftover demo text and placeholder links such as `href="#"` (heuristic 8).
 - Make contact easy to find from every screen size.

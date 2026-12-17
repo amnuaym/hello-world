@@ -1,5 +1,15 @@
 # Release Notes
 
+## Version 1.4.0 (2026-12-17)
+
+### Summary
+New Education section, in the same timeline style as Work Experience.
+
+### Changes
+- **Education section**: three degrees from the June 2026 CV (curriculum vitae), newest first: Bachelor of Accounting (University of the Thai Chamber of Commerce, 2019 to 2021), MBA (Master of Business Administration, Rangsit University, 2008 to 2010) and Electrical Engineering (Thammasat University, 1996 to 2000). Same layout as Work Experience: dates on the left, degree, university, a 2 to 3 sentence summary and pill tags on the right, stacked on mobile, with the same hover tint. It reuses the existing timeline styles, so no CSS (Cascading Style Sheets) change was needed.
+- **Menu**: new "Education" link after "Experience".
+- **Tests**: `tests/test_site_pages.py` has a new `TestEducation` class (section and menu link, position, degree, university, dates, GPA, summary length, tags). The Work Experience order test now looks only inside its own section.
+
 ## Version 1.3.1 (2026-12-16)
 
 ### Summary
