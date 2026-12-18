@@ -353,7 +353,7 @@ class TestPrivateBlogPage(unittest.TestCase):
     def test_page_holds_no_post_text_and_loads_the_scripts_in_order(self) -> None:
         self.assertNotIn("Welcome to my private notes", self.source)
         scripts = [s.get("src") for s in self.page.find("script")]
-        self.assertEqual(scripts, ["../assets/js/private-vault.js", "../assets/js/private-blog-page.js"])
+        self.assertEqual(scripts, ["../assets/js/private-vault.js?v=20261218.2", "../assets/js/private-blog-page.js?v=20261218.2"])
 
     def test_encrypted_file_exists_and_plain_text_is_not_in_the_repository(self) -> None:
         self.assertTrue((REPO_ROOT / "blog" / "private" / "posts.enc.json").is_file())
