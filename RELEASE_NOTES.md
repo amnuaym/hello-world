@@ -1,5 +1,10 @@
 # Release Notes
 
+## Version 1.7.1 (2026-12-18)
+
+### Changes
+- **Certificate links**: removed the "(verify, opens in a new tab)" text, which showed on the live site (the browser kept an older copy of the stylesheet that did not hide it). Only the small icon is shown now. Screen readers still hear "opens in a new tab" from the icon's own label, in English and Thai.
+
 ## Version 1.7.0 (2026-12-18)
 
 ### Summary
