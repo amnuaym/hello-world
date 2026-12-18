@@ -526,7 +526,7 @@ class TestWorkExperience(unittest.TestCase):
                      "Cisco CCIE Routing and Switching", "Cisco CCNA"):
             with self.subTest(expected=name):
                 self.assertIn(name, found)
-        self.assertEqual(len(found), 22)
+        self.assertEqual(len(found), 21)
 
     def test_verified_certificates_link_to_their_verification_page(self) -> None:
         import re
@@ -537,7 +537,6 @@ class TestWorkExperience(unittest.TestCase):
             "AWS Certified Solutions Architect – Associate":
                 "https://www.credly.com/badges/fb880235-8e94-46c2-ba27-a79e11a9e2ef",
             "Cisco CCIE Routing and Switching": "https://www.credly.com/badges/f3bfe6a1-740d-4bb1-8a6b-c91b5091d94b",
-            "Automation Anywhere Solution Architect (v11)": "https://certificates.automationanywhere.com/l894mjmd",
             "Columbia+ AI Cybersecurity and Governance":
                 "https://badges.plus.columbia.edu/ad496b60-b910-4f33-baaf-22fe3800fa29",
             "Anthropic Claude 101": "https://verify.skilljar.com/c/zn656gvogsnw",
@@ -560,7 +559,7 @@ class TestWorkExperience(unittest.TestCase):
 
     def test_certificates_without_a_working_link_stay_plain(self) -> None:
         for name in ("ITIL Foundation", "UiPath RPA Developer Advanced", "UiPath Solution Architect",
-                     "AWS Certified Cloud Practitioner"):
+                     "AWS Certified Cloud Practitioner", "Automation Anywhere"):
             with self.subTest(cert=name):
                 self.assertIn(f"<li>{name} <span class=\"yr\">", self.source)
 

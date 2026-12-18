@@ -6,11 +6,11 @@
 Certificates with a working online check now link to it, marked by a small "opens elsewhere" icon.
 
 ### Changes
-- **Verification links** (open in a new tab): LOMA ACS, ALMI and FLMI Level I (verify.loma.org), AWS Certified Solutions Architect – Associate and Cisco CCIE (Credly), Automation Anywhere Solution Architect (v11), Columbia+ AI Cybersecurity and Governance, and Anthropic Claude 101 (Skilljar). Each link has hidden text for screen readers, in English and Thai.
-- **New certificates**: Columbia+ AI Cybersecurity and Governance (2026) and Anthropic Claude 101 (2026) under Freelance Consultant; Automation Anywhere Solution Architect (v11) (2019) and UiPath RPA Developer Advanced (2019) under NRI.
+- **Verification links** (open in a new tab): LOMA ACS, ALMI and FLMI Level I (verify.loma.org), AWS Certified Solutions Architect – Associate and Cisco CCIE (Credly), Columbia+ AI Cybersecurity and Governance, and Anthropic Claude 101 (Skilljar). Each link has hidden text for screen readers, in English and Thai.
+- **New certificates**: Columbia+ AI Cybersecurity and Governance (2026) and Anthropic Claude 101 (2026) under Freelance Consultant; UiPath RPA Developer Advanced (2019) under NRI. The existing Automation Anywhere (2018) entry stays as the owner's chosen record, without a link.
 - **AWS Solutions Architect year**: 2022 changed to 2023, the issue date shown on Credly (6 January 2023).
 - Certificates without a working public link (ITIL Foundation, UiPath) stay as plain text.
-- **Tests**: checks for every link, its new-tab and screen-reader text, and the new certificate count (22).
+- **Tests**: checks for every link, its new-tab and screen-reader text, and the new certificate count (21).
 
 ## Version 1.6.5 (2026-12-17)
 
