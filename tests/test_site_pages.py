@@ -516,7 +516,8 @@ class TestWorkExperience(unittest.TestCase):
             when = re.search(r'<p class="when"[^>]*>(?:[A-Za-z]{3} )?(\d{4})(?: &mdash; (?:[A-Za-z]{3} )?(\d{4}))?', job)
             start, end = int(when.group(1)), int(when.group(2) or when.group(1))
             cert_lists = re.findall(r'<ul class="certs"[^>]*>(.*?)</ul>', job, re.S)
-            certs = re.findall(r'<li>([^<]+?) <span class="yr">(\d{4})</span></li>', "".join(cert_lists))
+            certs = re.findall(r'<li(?: class="has-link")?>(?:<a [^>]*>)?([^<]+?) <span class="yr">(\d{4})</span>',
+                               "".join(cert_lists))
             for name, year in certs:
                 with self.subTest(cert=name):
                     self.assertTrue(start <= int(year) <= end, f"{name} ({year}) outside {start}-{end}")
@@ -525,7 +526,53 @@ class TestWorkExperience(unittest.TestCase):
                      "Cisco CCIE Routing and Switching", "Cisco CCNA"):
             with self.subTest(expected=name):
                 self.assertIn(name, found)
-        self.assertEqual(len(found), 18)
+        self.assertEqual(len(found), 21)
+
+    def test_verified_certificates_link_to_their_verification_page(self) -> None:
+        import re
+        expected = {
+            "LOMA ACS": "https://verify.loma.org/badge/E84F7B5DE2704020BE2A5060D381989C",
+            "LOMA ALMI": "https://verify.loma.org/badge/E77CEE4B1381411A8F362E5DD5E80F53",
+            "LOMA FLMI Level I": "https://verify.loma.org/badge/7F95906F6928474FA459472F25F646EC",
+            "AWS Certified Solutions Architect – Associate":
+                "https://www.credly.com/badges/fb880235-8e94-46c2-ba27-a79e11a9e2ef",
+            "Cisco CCIE Routing and Switching": "https://www.credly.com/badges/f3bfe6a1-740d-4bb1-8a6b-c91b5091d94b",
+            "Automation Anywhere Solution Architect (v11)": "https://certificates.automationanywhere.com/l894mjmd",
+            "Columbia+ AI Cybersecurity and Governance":
+                "https://badges.plus.columbia.edu/ad496b60-b910-4f33-baaf-22fe3800fa29",
+            "Anthropic Claude 101": "https://verify.skilljar.com/c/zn656gvogsnw",
+        }
+        items = re.findall(r'<li class="has-link">(.*?)</li>', self.source, re.S)
+        linked = {}
+        for item in items:
+            name = re.search(r'<a [^>]*>([^<]+?) <span class="yr">', item).group(1)
+            linked[name] = item
+        self.assertEqual(set(linked), set(expected))
+        for name, url in expected.items():
+            item = linked[name]
+            with self.subTest(cert=name):
+                self.assertIn(f'href="{url}"', item)
+                self.assertIn('target="_blank"', item)
+                self.assertIn('rel="noopener noreferrer"', item)
+                self.assertIn('class="cert-icon"', item)
+                self.assertIn('aria-hidden="true"', item)
+                self.assertIn('<span class="visually-hidden">(verify, opens in a new tab)</span>', item)
+
+    def test_certificates_without_a_working_link_stay_plain(self) -> None:
+        for name in ("ITIL Foundation", "UiPath RPA Developer Advanced", "UiPath Solution Architect",
+                     "AWS Certified Cloud Practitioner"):
+            with self.subTest(cert=name):
+                self.assertIn(f"<li>{name} <span class=\"yr\">", self.source)
+
+    def test_automation_anywhere_listed_once_as_the_2019_update(self) -> None:
+        self.assertNotIn('<li>Automation Anywhere <span class="yr">2018</span></li>', self.source)
+        self.assertEqual(self.source.count("Automation Anywhere Solution Architect (v11)"), 1)
+
+    def test_no_linked_certificate_uses_plain_http(self) -> None:
+        import re
+        for item in re.findall(r'<li class="has-link">(.*?)</li>', self.source, re.S):
+            with self.subTest(item=item[:60]):
+                self.assertNotIn('href="http://', item)
 
     def test_no_private_contact_details_from_cv(self) -> None:
         self.assertNotIn("+66", self.source)
