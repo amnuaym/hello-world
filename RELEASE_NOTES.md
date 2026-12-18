@@ -1,5 +1,11 @@
 # Release Notes
 
+## Version 1.7.2 (2026-12-18)
+
+### Changes
+- **Certificate icon on the same line**: the icon showed below the year on phones still using the old stylesheet, where every `svg` is a block. The icon now has its own inline style and CSS rule, so it stays beside the year.
+- **Fresh stylesheet**: the home page and blog pages now load `site.css?v=20261218`, so browsers fetch the new copy instead of an old cached one. Change the `v=` value whenever `site.css` changes.
+
 ## Version 1.7.1 (2026-12-18)
 
 ### Changes

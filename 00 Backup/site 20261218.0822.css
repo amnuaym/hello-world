@@ -1,0 +1,482 @@
+/*
+ * site.css — Amnuay Mekchompu personal website (2026 redesign)
+ *
+ * Self-contained: no web fonts, no frameworks, no external files.
+ * Design tokens live in :root so colours and type can be changed in one place.
+ *
+ * Palette (named), light theme for readability:
+ *   mist    #F8FAFC  page background (soft off-white)
+ *   paper   #FFFFFF  cards and content blocks
+ *   ink     #0F172A  headings
+ *   body    #334155  body text
+ *   slate   #475569  dates and metadata
+ *   jade    #0B6E5F  links, buttons, the career line
+ *   saffron #E3A72F  one highlight only: "where I am now" on the career line
+ *   line    #E2E8F0  subtle borders
+ *
+ * Font weights: 400 body, 500 labels and dates, 600 headings and job titles.
+ * No thin weights anywhere.
+ */
+
+:root {
+	--mist: #F8FAFC;
+	--paper: #FFFFFF;
+	--ink: #0F172A;
+	--body: #334155;
+	--slate: #475569;
+	--jade: #0B6E5F;
+	--jade-dark: #08574B;
+	--jade-tint: #E1EFEC;
+	--saffron: #E3A72F;
+	--line: #E2E8F0;
+	--line-strong: #CBD5E1;
+	--error: #A3262A;
+
+	--font-display: "Avenir Next", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+	--font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	--font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+	--step--1: 0.875rem;
+	--step-0: 1.0625rem;
+	--step-1: 1.25rem;
+	--step-2: 1.625rem;
+	--step-3: clamp(1.9rem, 1.4rem + 2vw, 2.6rem);
+	--step-4: clamp(2.6rem, 1.6rem + 4.4vw, 4.6rem);
+
+	--radius: 10px;
+	--measure: 68ch;
+	--wrap: 1120px;
+	--gutter: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+/* ---------- Base ---------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* Links within the page (menu, "Get in touch") jump straight to their section, with no scrolling animation (owner's choice). */
+html { scroll-behavior: auto; -webkit-text-size-adjust: 100%; }
+
+body {
+	margin: 0;
+	background: var(--mist);
+	color: var(--body);
+	font-family: var(--font-body);
+	font-size: var(--step-0);
+	font-weight: 400;
+	line-height: 1.65;
+}
+
+img, svg { display: block; max-width: 100%; }
+
+a { color: var(--jade); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a:hover { color: var(--jade-dark); text-decoration-thickness: 2px; }
+
+:focus-visible { outline: 3px solid var(--saffron); outline-offset: 3px; border-radius: 4px; }
+
+h1, h2, h3 {
+	font-family: var(--font-display);
+	font-weight: 600;
+	color: var(--ink);
+	line-height: 1.15;
+	letter-spacing: -0.02em;
+	margin: 0 0 0.5em;
+	text-wrap: balance;
+}
+
+p { margin: 0 0 1em; }
+
+.wrap { width: min(100% - 2 * var(--gutter), var(--wrap)); margin-inline: auto; }
+
+.skip-link {
+	position: absolute; left: 1rem; top: -4rem;
+	background: var(--ink); color: var(--paper);
+	padding: 0.6rem 1rem; border-radius: var(--radius); z-index: 100;
+}
+.skip-link:focus { top: 1rem; color: var(--paper); }
+
+/* Small monospace label used above headings, like a tag on a system diagram. */
+.eyebrow {
+	font-family: var(--font-mono);
+	font-size: var(--step--1);
+	font-weight: 500;
+	letter-spacing: 0.04em;
+	color: var(--jade);
+	margin: 0 0 0.75rem;
+}
+
+/* ---------- Header and navigation ---------- */
+
+.site-header {
+	position: sticky; top: 0; z-index: 50;
+	background: rgba(248, 250, 252, 0.94);
+	backdrop-filter: blur(8px);
+	border-bottom: 1px solid var(--line);
+}
+
+.site-header .wrap {
+	display: flex; align-items: center; justify-content: space-between;
+	gap: 1rem; min-height: 4rem; flex-wrap: wrap;
+}
+
+.brand {
+	font-family: var(--font-display); font-weight: 600; font-size: var(--step-1);
+	color: var(--ink); text-decoration: none; letter-spacing: -0.01em;
+}
+.brand:hover { color: var(--ink); }
+
+.site-nav ul { list-style: none; display: flex; gap: 0.25rem; margin: 0; padding: 0; flex-wrap: wrap; }
+
+.site-nav a {
+	display: inline-block; padding: 0.4rem 0.75rem; border-radius: 999px;
+	color: var(--ink); text-decoration: none; font-size: var(--step--1); font-weight: 500;
+}
+.site-nav a:hover { background: var(--jade-tint); color: var(--jade-dark); }
+
+/* ---------- Language switch (EN / ไทย) ---------- */
+
+.lang-switch {
+	display: inline-flex; gap: 0.125rem; padding: 0.125rem;
+	border: 1px solid var(--line-strong); border-radius: 999px; background: var(--paper);
+}
+.lang-switch[hidden] { display: none; }
+.lang-option {
+	min-width: 2.75rem; min-height: 2.25rem; padding: 0.25rem 0.75rem;
+	border: 0; border-radius: 999px; background: transparent; cursor: pointer;
+	font: inherit; font-size: var(--step--1); font-weight: 500; color: var(--ink);
+}
+.lang-option:hover { background: var(--jade-tint); color: var(--jade-dark); }
+.lang-option[aria-pressed="true"] { background: var(--jade); color: #FFFFFF; }
+.lang-option:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px; }
+
+/* "English only" note on the blog section. */
+.lang-note { display: flex; align-items: center; gap: 0.5rem; font-size: var(--step--1); color: var(--slate); }
+.lang-badge {
+	display: inline-block; padding: 0.05rem 0.5rem; border: 1px solid var(--line-strong); border-radius: 999px;
+	font-family: var(--font-mono); font-size: var(--step--1); font-weight: 500; color: var(--ink); background: var(--paper);
+}
+
+/* Thai text: fonts that carry Thai letters, and no monospace (most have no Thai letters). */
+html:lang(th) {
+	--font-display: "Noto Sans Thai", "Leelawadee UI", "Sukhumvit Set", Thonburi, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	--font-body: "Noto Sans Thai", "Leelawadee UI", "Sukhumvit Set", Thonburi, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	--font-mono: var(--font-body);
+}
+html:lang(th) .eyebrow { letter-spacing: 0; }
+html:lang(th) h1, html:lang(th) h2, html:lang(th) h3 { line-height: 1.4; letter-spacing: 0; }
+
+/* ---------- Hero ---------- */
+
+.hero { padding: clamp(3rem, 8vw, 6rem) 0 2rem; }
+
+.hero-grid {
+	display: grid; gap: 2.5rem; align-items: center;
+	grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.hero h1 { font-size: var(--step-4); font-weight: 600; margin-bottom: 1.25rem; }
+.hero h1 .name { color: var(--jade); }
+
+.hero .lead { font-size: var(--step-1); color: var(--body); max-width: 46ch; }
+.hero .lead-more { color: var(--body); max-width: 56ch; margin-top: 1rem; }
+
+.portrait {
+	width: clamp(160px, 22vw, 260px); aspect-ratio: 4 / 5; height: auto;
+	object-fit: cover; border-radius: 14px;
+	border: 1px solid var(--line); background: var(--paper);
+	box-shadow: 10px 10px 0 var(--jade-tint);
+}
+
+/* Zoom dialogs: the portrait and the QR code link to bigger images, shown in a dialog by zoom-dialog.js. */
+.portrait-block { display: grid; gap: 1.1rem; justify-items: start; }
+.portrait-link { display: block; border-radius: 14px; cursor: zoom-in; }
+.portrait-link .portrait { display: block; transition: transform 0.2s ease; }
+.portrait-link:hover .portrait { transform: scale(1.02); }
+
+.zoom-dialog {
+	padding: 0; border: 0; background: transparent; overflow: visible;
+	max-width: min(92vw, 720px); max-height: 92vh;
+}
+.zoom-dialog::backdrop { background: rgb(15 23 42 / 0.82); }
+.zoom-dialog[open] { animation: zoom-in 0.22s ease-out; }
+.zoom-dialog img {
+	display: block; width: auto; height: auto; max-width: 100%; max-height: 92vh;
+	border-radius: var(--radius); cursor: zoom-out;
+}
+.zoom-close {
+	position: absolute; top: 0.6rem; right: 0.6rem;
+	display: inline-flex; align-items: center; justify-content: center;
+	width: 2.75rem; height: 2.75rem; border-radius: 999px; border: 0;
+	background: var(--paper); color: var(--ink); cursor: pointer;
+	box-shadow: 0 2px 8px rgb(15 23 42 / 0.25);
+}
+.zoom-close:hover { background: var(--mist); }
+@keyframes zoom-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+
+/* Website card under the photo: small QR code and link. */
+.site-card { display: flex; align-items: center; gap: 0.85rem; }
+.site-card p { margin: 0; display: grid; gap: 0.1rem; }
+.site-card-label { font-family: var(--font-mono); font-size: var(--step--1); color: var(--slate); }
+.site-link { font-weight: 600; color: var(--jade); }
+.site-link:hover { color: var(--jade-dark); }
+.qr-link {
+	display: block; width: 64px; padding: 3px; border-radius: 8px;
+	background: var(--paper); border: 1px solid var(--line); cursor: zoom-in;
+	transition: border-color 0.15s ease;
+}
+.qr-link:hover { border-color: var(--jade); }
+.qr-link img { display: block; width: 100%; height: auto; }
+
+/* Big QR code: a white card so phones can scan it from the screen. */
+.qr-dialog figure {
+	margin: 0; padding: 1.25rem 1.25rem 1rem; background: var(--paper); border-radius: var(--radius);
+	text-align: center; cursor: zoom-out;
+}
+.qr-dialog figure img { width: min(78vw, 360px); max-height: none; border-radius: 0; cursor: inherit; image-rendering: pixelated; }
+.qr-dialog figcaption { margin-top: 0.5rem; color: var(--body); }
+.qr-dialog .zoom-close { top: -1rem; right: -1rem; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+
+.button {
+	display: inline-flex; align-items: center; justify-content: center;
+	min-height: 2.9rem; padding: 0.6rem 1.3rem; border-radius: 999px;
+	font: 600 var(--step-0)/1 var(--font-body);
+	text-decoration: none; cursor: pointer;
+	background: var(--jade); color: var(--paper); border: 2px solid var(--jade);
+}
+.button:hover { background: var(--jade-dark); border-color: var(--jade-dark); color: var(--paper); }
+.button.ghost { background: transparent; color: var(--jade); }
+.button.ghost:hover { background: var(--jade-tint); color: var(--jade-dark); }
+
+/* ---------- Signature: career path drawn as a connected line ---------- */
+
+.career { padding: 1rem 0 4rem; }
+
+.career ol {
+	list-style: none; margin: 0; padding: 0;
+	display: grid; grid-template-columns: repeat(5, 1fr);
+	position: relative;
+}
+
+/* The connecting line between the career stops. */
+.career ol::before {
+	content: ""; position: absolute; left: 10%; right: 10%; top: 9px;
+	height: 3px; background: var(--jade); border-radius: 3px;
+}
+
+.career li {
+	position: relative; text-align: center; padding-top: 2rem;
+	font-family: var(--font-mono); font-size: var(--step--1); font-weight: 500; color: var(--slate);
+}
+
+.career li::before {
+	content: ""; position: absolute; top: 0; left: 50%; translate: -50% 0;
+	width: 21px; height: 21px; border-radius: 50%;
+	background: var(--mist); border: 3px solid var(--jade);
+}
+
+.career li.now { color: var(--ink); font-weight: 600; }
+.career li.now::before { background: var(--saffron); border-color: var(--saffron); box-shadow: 0 0 0 6px rgba(227, 167, 47, 0.25); }
+
+/* ---------- Sections ---------- */
+
+.section { padding: clamp(3.5rem, 8vw, 5.5rem) 0; border-top: 1px solid var(--line); }
+.section.tinted { background: var(--paper); }
+
+.section-head { max-width: var(--measure); margin-bottom: 2.5rem; }
+.section-head h2 { font-size: var(--step-3); }
+.section-head p { color: var(--body); }
+
+/* Portfolio: what I do */
+
+.cards { display: grid; gap: 1.25rem; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
+
+.card {
+	background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
+	padding: 1.5rem;
+}
+.section.tinted .card { background: var(--mist); }
+
+.card .icon {
+	width: 44px; height: 44px; border-radius: 10px; margin-bottom: 1rem;
+	display: grid; place-items: center; background: var(--jade-tint); color: var(--jade);
+}
+.card .icon svg { width: 24px; height: 24px; }
+.card h3 { font-size: var(--step-1); margin-bottom: 0.35rem; }
+.card p { color: var(--body); margin: 0; font-size: var(--step--1); line-height: 1.6; }
+
+/* Work experience timeline: date column (~25%) and role column (~75%). */
+
+.jobs { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+
+.job {
+	display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 0.5rem 2rem;
+	padding: 1.5rem; border: 1px solid transparent; border-radius: var(--radius);
+	transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+/* Hover only tints the entry itself; other entries keep full opacity. */
+.job:hover { background: var(--mist); border-color: var(--line-strong); }
+
+.job .when {
+	margin: 0.2rem 0 0; font-family: var(--font-mono); font-size: var(--step--1);
+	font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; color: var(--slate);
+}
+.job h3 { font-size: var(--step-1); font-weight: 600; margin: 0 0 0.15rem; }
+.job .org { margin: 0 0 0.75rem; font-weight: 500; color: var(--jade-dark); }
+.job .summary { margin: 0 0 1rem; color: var(--body); max-width: var(--measure); }
+
+.tags { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; }
+.tags li {
+	font-size: 0.8125rem; font-weight: 500; line-height: 1;
+	padding: 0.45rem 0.75rem; border-radius: 999px;
+	background: var(--jade-tint); color: var(--jade-dark);
+}
+
+/* Certifications earned during a role: outlined pills, set apart from the solid area tags. */
+.certs-label {
+	margin: 1rem 0 0.5rem; font-family: var(--font-mono); font-size: var(--step--1);
+	font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; color: var(--slate);
+}
+.certs { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; }
+.certs li {
+	font-size: 0.8125rem; font-weight: 500; line-height: 1.2;
+	padding: 0.4rem 0.75rem; border-radius: 999px;
+	background: var(--paper); color: var(--ink); border: 1px solid var(--line-strong);
+}
+.certs .yr { color: var(--slate); font-family: var(--font-mono); margin-left: 0.25rem; }
+/* A certificate with a working verification link: the whole pill is the link, with a tiny
+   "opens elsewhere" icon after the year. The icon is decorative; screen readers hear the hidden text. */
+.certs li.has-link { padding: 0; border-color: var(--jade); }
+.certs li.has-link a {
+	display: inline-flex; align-items: center; gap: 0.25rem;
+	padding: 0.4rem 0.75rem; border-radius: 999px; color: inherit; text-decoration: none;
+}
+.certs li.has-link a:hover, .certs li.has-link a:focus-visible { background: var(--jade-tint); color: var(--jade-dark); }
+.certs li.has-link a:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px; }
+.cert-icon { flex: none; color: var(--jade); }
+.visually-hidden {
+	position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+	overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Blog list */
+
+.posts { display: grid; gap: 1.25rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.post-card {
+	display: block; text-decoration: none; color: inherit;
+	background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
+	padding: 1.75rem; transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.post-card:hover { border-color: var(--jade); color: inherit; transform: translateY(-2px); }
+.post-card h3 { font-size: var(--step-2); color: var(--ink); }
+.post-card p { color: var(--body); margin: 0; }
+.post-card .read { display: inline-block; margin-top: 1rem; color: var(--jade); font-weight: 600; }
+.private-card { border-style: dashed; }
+.private-card .meta { display: inline-flex; align-items: center; gap: 0.4rem; }
+
+/* Private notes page (blog/private.html). */
+.unlock-form { max-width: 28rem; margin-top: 1.5rem; }
+.unlock-form[hidden], .private-posts[hidden] { display: none; } /* .form sets display: grid, which would beat [hidden]. */
+.unlock-form p { margin: 0; }
+.private-posts { margin-top: 1.5rem; }
+.private-post + .private-post { margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--line); }
+.private-post h2 { margin-top: 0.25rem; }
+.private-post h2:focus { outline: none; } /* Focus moves here by script after unlocking (tabindex -1); it is not a control. */
+
+.meta { font-family: var(--font-mono); font-size: var(--step--1); font-weight: 500; color: var(--slate); margin-bottom: 0.75rem; }
+
+/* About */
+
+.about-grid { display: grid; gap: 2.5rem; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
+.about-grid .prose { max-width: var(--measure); }
+
+.facts { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.facts li { padding: 0.85rem 0; border-bottom: 1px solid var(--line); }
+.facts .k { display: block; font-family: var(--font-mono); font-size: var(--step--1); font-weight: 500; color: var(--slate); }
+.facts .v { font-weight: 600; color: var(--ink); }
+
+/* Contact */
+
+.contact-grid { display: grid; gap: 2.5rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: start; }
+
+.social { list-style: none; display: flex; gap: 0.6rem; margin: 1.5rem 0 0; padding: 0; }
+.social a {
+	display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+	border-radius: 50%; border: 1px solid var(--line); color: var(--ink); background: var(--paper);
+}
+.social a:hover { border-color: var(--jade); color: var(--jade); }
+.social svg { width: 18px; height: 18px; fill: currentColor; }
+
+.form { display: grid; gap: 1rem; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(1.25rem, 3vw, 2rem); }
+.form .row { display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; }
+.field { display: grid; gap: 0.35rem; }
+.field label { font-weight: 500; font-size: var(--step--1); color: var(--ink); }
+.field input, .field textarea {
+	width: 100%; font: inherit; color: var(--ink);
+	background: var(--mist); border: 1px solid var(--line); border-radius: 8px;
+	padding: 0.7rem 0.85rem;
+}
+.field textarea { min-height: 9rem; resize: vertical; }
+.field input:focus-visible, .field textarea:focus-visible { outline: 3px solid var(--saffron); outline-offset: 1px; border-color: var(--jade); }
+.field [aria-invalid="true"] { border-color: var(--error); }
+.hint { font-size: var(--step--1); color: var(--slate); margin: 0; }
+.field .hint:not(:empty) { color: var(--error); font-weight: 600; }
+.form-status { min-height: 1.5em; margin: 0; font-size: var(--step--1); font-weight: 600; }
+.form-status.is-error { color: var(--error); }
+.form-status.is-ok { color: var(--jade-dark); }
+
+/* ---------- Footer ---------- */
+
+.site-footer { padding: 2rem 0; border-top: 1px solid var(--line); color: var(--slate); font-size: var(--step--1); }
+.site-footer .wrap { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+
+/* ---------- Blog article pages ---------- */
+
+.article { padding: clamp(2.5rem, 7vw, 5rem) 0; }
+.article .wrap { max-width: 72ch; }
+.article h1 { font-size: var(--step-3); }
+.article h2 { font-size: var(--step-2); margin-top: 2.25rem; }
+.article .standfirst { font-size: var(--step-1); color: var(--body); }
+.article li { margin-bottom: 0.5rem; }
+.article .back { display: inline-block; margin-bottom: 2rem; font-weight: 600; }
+.article .sources { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); font-size: var(--step--1); color: var(--slate); }
+.article .sources h2 { font-size: var(--step-1); margin-top: 0; }
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 900px) {
+	.cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.about-grid, .contact-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+	.hero-grid { grid-template-columns: 1fr; }
+	.portrait-block { order: -1; }
+	.cards, .posts, .form .row { grid-template-columns: 1fr; }
+	.job { grid-template-columns: 1fr; padding: 1.25rem 1rem; }
+	.site-header { position: static; }
+
+	/* Career line turns vertical on small screens. */
+	.career ol { grid-template-columns: 1fr; gap: 1.1rem; }
+	.career ol::before { left: 9px; right: auto; top: 10px; bottom: 10px; width: 3px; height: auto; }
+	.career li { text-align: left; padding: 0 0 0 2.25rem; }
+	.career li::before { left: 0; translate: 0 0; top: 0.1rem; }
+}
+
+/* Scroll fade (assets/js/scroll-fade-page.js sets each block's opacity).
+   A block that holds keyboard focus is always fully shown, and printing shows everything. */
+.scroll-fade .fade-block:focus-within { opacity: 1 !important; }
+@media print {
+	.fade-block { opacity: 1 !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html { scroll-behavior: auto; }
+	.post-card, .job { transition: none; }
+	.post-card:hover { transform: none; }
+	.portrait-link .portrait { transition: none; }
+	.portrait-link:hover .portrait { transform: none; }
+	.zoom-dialog[open] { animation: none; }
+	.qr-link { transition: none; }
+}
