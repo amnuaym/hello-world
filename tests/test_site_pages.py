@@ -555,8 +555,10 @@ class TestWorkExperience(unittest.TestCase):
                 self.assertIn('target="_blank"', item)
                 self.assertIn('rel="noopener noreferrer"', item)
                 self.assertIn('class="cert-icon"', item)
-                self.assertIn('aria-hidden="true"', item)
-                self.assertIn('<span class="visually-hidden">(verify, opens in a new tab)</span>', item)
+                self.assertIn('role="img"', item)
+                self.assertIn('aria-label="opens in a new tab"', item)
+                self.assertNotIn("verify,", item)
+                self.assertNotIn("visually-hidden", item)
 
     def test_certificates_without_a_working_link_stay_plain(self) -> None:
         for name in ("ITIL Foundation", "UiPath RPA Developer Advanced", "UiPath Solution Architect",
