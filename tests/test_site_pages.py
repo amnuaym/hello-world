@@ -559,6 +559,7 @@ class TestWorkExperience(unittest.TestCase):
                 self.assertIn('aria-label="opens in a new tab"', item)
                 self.assertNotIn("verify,", item)
                 self.assertNotIn("visually-hidden", item)
+                self.assertIn('style="display:inline-block;vertical-align:-1px"', item)
 
     def test_certificates_without_a_working_link_stay_plain(self) -> None:
         for name in ("ITIL Foundation", "UiPath RPA Developer Advanced", "UiPath Solution Architect",
@@ -569,6 +570,9 @@ class TestWorkExperience(unittest.TestCase):
     def test_automation_anywhere_listed_once_as_the_2019_update(self) -> None:
         self.assertNotIn('<li>Automation Anywhere <span class="yr">2018</span></li>', self.source)
         self.assertEqual(self.source.count("Automation Anywhere Solution Architect (v11)"), 1)
+
+    def test_stylesheet_link_has_version_so_browsers_fetch_the_new_copy(self) -> None:
+        self.assertIn('href="assets/css/site.css?v=', self.source)
 
     def test_no_linked_certificate_uses_plain_http(self) -> None:
         import re

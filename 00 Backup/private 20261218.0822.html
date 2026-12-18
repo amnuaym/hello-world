@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Private notes | Amnuay Mekchompu</title>
+	<meta name="description" content="Private notes by Amnuay Mekchompu, for people who have the password." />
+	<!-- Keep this page out of search engines. -->
+	<meta name="robots" content="noindex, nofollow" />
+	<meta name="author" content="Amnuay Mekchompu" />
+	<link rel="icon" type="image/png" href="../images/LeeSCFav.png" />
+	<link rel="stylesheet" href="../assets/css/site.css" />
+</head>
+<body>
+	<a class="skip-link" href="#main">Skip to content</a>
+
+	<header class="site-header">
+		<div class="wrap">
+			<a class="brand" href="../index.html">Amnuay Mekchompu</a>
+			<nav class="site-nav" aria-label="Main">
+				<ul>
+					<li><a href="../index.html#portfolio">Portfolio</a></li>
+					<li><a href="../index.html#blog">Blog</a></li>
+					<li><a href="../index.html#about">About</a></li>
+					<li><a href="../index.html#contact">Contact</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+
+	<main id="main" class="article">
+		<div class="wrap">
+			<a class="back" href="../index.html#blog">&larr; All posts</a>
+			<p class="lang-note"><span class="lang-badge">EN</span> English only &middot; <span lang="th">บันทึกนี้มีเฉพาะภาษาอังกฤษ</span></p>
+			<h1>Private notes</h1>
+
+			<!--
+				The posts are stored encrypted in private/posts.enc.json. The password
+				below decrypts them in this browser only; it is never sent anywhere.
+				Without JavaScript the notes cannot be opened.
+			-->
+			<form id="unlock-form" class="form unlock-form" novalidate>
+				<p>These notes are for people I have shared the password with.</p>
+				<div class="field">
+					<label for="private-password">Password</label>
+					<input id="private-password" name="password" type="password" autocomplete="current-password" required aria-describedby="unlock-status" />
+				</div>
+				<button class="button" type="submit">Unlock</button>
+				<p id="unlock-status" class="form-status" role="status" aria-live="polite"></p>
+				<noscript><p class="form-status is-error">JavaScript is needed to unlock these notes.</p></noscript>
+			</form>
+
+			<div id="private-posts" class="private-posts" hidden></div>
+		</div>
+	</main>
+
+	<footer class="site-footer">
+		<div class="wrap">
+			<p>&copy; 2026 Amnuay Mekchompu. All rights reserved.</p>
+			<p><a href="../index.html#contact">Contact me</a></p>
+		</div>
+	</footer>
+
+	<script src="../assets/js/private-vault.js"></script>
+	<script src="../assets/js/private-blog-page.js"></script>
+</body>
+</html>

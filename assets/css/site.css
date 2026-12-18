@@ -353,7 +353,8 @@ html:lang(th) h1, html:lang(th) h2, html:lang(th) h3 { line-height: 1.4; letter-
 }
 .certs li.has-link a:hover, .certs li.has-link a:focus-visible { background: var(--jade-tint); color: var(--jade-dark); }
 .certs li.has-link a:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px; }
-.cert-icon { flex: none; color: var(--jade); }
+/* Overrides the global `svg { display: block }` so the icon stays on the same line as the year. */
+.cert-icon { display: inline-block; vertical-align: -1px; flex: none; color: var(--jade); }
 .visually-hidden {
 	position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
 	overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
