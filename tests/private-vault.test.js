@@ -180,3 +180,177 @@ test("the published encrypted file is valid and holds no plain text", () => {
 	assert.equal(parts.iterations, 600000);
 	assert.ok(!fs.readFileSync(file, "utf8").includes("Welcome"));
 });
+
+/* ---------- richer posts: headings, lists, tables, links, attachments ---------- */
+
+const FILE_TOOLS = Object.freeze({ subtle, randomBytes });
+const KEY = vault.bytesToBase64(new Uint8Array(32).fill(7));
+const attachment = Object.freeze({
+	label: "the slides", path: "files/file-1.enc.json", fileName: "Deck_2027–2030.pptx",
+	mediaType: "application/vnd.openxmlformats-officedocument.presentationml.presentation", bytes: 1234, key: KEY
+});
+const blockPost = Object.freeze({
+	title: "Blocks", date: "2026-12-18",
+	blocks: [
+		{ type: "heading", text: "Part 1" },
+		{ type: "paragraph", text: "Text" },
+		{ type: "list", items: ["a", "b"] },
+		{ type: "table", caption: "T", columns: ["A", "B"], rows: [["1", ""], ["2", "x"]] },
+		{ type: "links", items: [{ text: "Source", href: "https://example.org/a?b=1&c=2" }] }
+	],
+	attachments: [attachment]
+});
+
+test("a post with blocks and an attachment survives encrypt and decrypt unchanged", async () => {
+	const payload = { posts: [blockPost, sample.posts[0]] };
+	const opened = await vault.decryptVault(await vault.encryptPayload(payload, PASSWORD, FAST), PASSWORD, subtle);
+	assert.deepEqual(JSON.parse(JSON.stringify(opened)), payload);
+	assert.ok(Object.isFrozen(opened.posts[0].blocks[3].rows[0]) && Object.isFrozen(opened.posts[0].attachments[0]));
+});
+
+test("a post needs paragraphs or blocks, and may have both", () => {
+	assert.throws(() => vault.validatePayload({ posts: [{ title: "T", date: "2026-12-18" }] }), TypeError);
+	const both = vault.validatePayload({ posts: [{ ...blockPost, paragraphs: ["intro"] }] }).posts[0];
+	assert.deepEqual(Object.keys(both), ["title", "date", "paragraphs", "blocks", "attachments"]);
+});
+
+test("validatePayload refuses every kind of broken block", () => {
+	const withBlock = (block) => ({ posts: [{ title: "T", date: "2026-12-18", blocks: [block] }] });
+	const bad = [
+		[withBlock(null), TypeError],
+		[withBlock({ type: "script", text: "x" }), RangeError],
+		[withBlock({ type: "heading", text: "" }), RangeError],
+		[withBlock({ type: "heading", text: "x".repeat(201) }), RangeError],
+		[withBlock({ type: "paragraph", text: 3 }), TypeError],
+		[withBlock({ type: "list", items: [] }), RangeError],
+		[withBlock({ type: "list", items: "a" }), TypeError],
+		[withBlock({ type: "list", items: ["ok", " "] }), RangeError],
+		[withBlock({ type: "table", caption: "", columns: ["A"], rows: [["1"]] }), RangeError],
+		[withBlock({ type: "table", caption: "T", columns: [], rows: [["1"]] }), RangeError],
+		[withBlock({ type: "table", caption: "T", columns: ["A", "B"], rows: [["1"]] }), RangeError],
+		[withBlock({ type: "table", caption: "T", columns: ["A"], rows: [["1", "2"]] }), RangeError],
+		[withBlock({ type: "table", caption: "T", columns: ["A"], rows: [] }), RangeError],
+		[withBlock({ type: "table", caption: "T", columns: ["A"], rows: [[5]] }), TypeError],
+		[withBlock({ type: "table", caption: "T", columns: ["A"], rows: [["x".repeat(2001)]] }), RangeError],
+		[withBlock({ type: "table", caption: "T", columns: Array(13).fill("c"), rows: [Array(13).fill("")] }), RangeError],
+		[withBlock({ type: "links", items: [{ text: "x", href: "javascript:alert(1)" }] }), RangeError],
+		[withBlock({ type: "links", items: [{ text: "x", href: "http://example.org" }] }), RangeError],
+		[withBlock({ type: "links", items: [{ text: "x", href: "data:text/html,hi" }] }), RangeError],
+		[withBlock({ type: "links", items: [{ text: "x", href: "https://user:pw@example.org" }] }), RangeError],
+		[withBlock({ type: "links", items: [{ text: "x", href: "example.org" }] }), RangeError],
+		[withBlock({ type: "links", items: [{ text: "", href: "https://example.org" }] }), RangeError],
+		[withBlock({ type: "links", items: [null] }), TypeError],
+		[{ posts: [{ title: "T", date: "2026-12-18", blocks: [] }] }, RangeError],
+		[{ posts: [{ title: "T", date: "2026-12-18", blocks: "x" }] }, TypeError]
+	];
+	for (const [payload, errorType] of bad) {
+		assert.throws(() => vault.validatePayload(payload), errorType, JSON.stringify(payload).slice(0, 90));
+	}
+});
+
+test("validatePayload drops unknown fields inside blocks and attachments", () => {
+	const post = vault.validatePayload({ posts: [{
+		title: "T", date: "2026-12-18",
+		blocks: [{ type: "paragraph", text: "p", html: "<b>" }, { type: "links", items: [{ text: "s", href: "https://a.b", onclick: "x" }] }],
+		attachments: [{ ...attachment, url: "https://evil.example" }]
+	}] }).posts[0];
+	assert.deepEqual(Object.keys(post.blocks[0]), ["type", "text"]);
+	assert.deepEqual(Object.keys(post.blocks[1].items[0]), ["text", "href"]);
+	assert.deepEqual(Object.keys(post.attachments[0]), ["label", "path", "fileName", "mediaType", "bytes", "key"]);
+});
+
+test("validatePayload refuses unsafe or broken attachments", () => {
+	const withAttachment = (changes) => ({ posts: [{ title: "T", date: "2026-12-18", paragraphs: ["p"], attachments: [{ ...attachment, ...changes }] }] });
+	const bad = [
+		[{ path: "../posts.enc.json" }, RangeError],
+		[{ path: "files/../../index.html" }, RangeError],
+		[{ path: "https://evil.example/x.enc.json" }, RangeError],
+		[{ path: "files/UPPER.enc.json" }, RangeError],
+		[{ fileName: "../secret.pptx" }, RangeError],
+		[{ fileName: "folder/deck.pptx" }, RangeError],
+		[{ fileName: "no-extension" }, RangeError],
+		[{ fileName: `${"a".repeat(120)}.pptx` }, RangeError],
+		[{ mediaType: "text/html; charset=utf-8" }, RangeError],
+		[{ bytes: 0 }, RangeError],
+		[{ bytes: -5 }, RangeError],
+		[{ bytes: 1.5 }, RangeError],
+		[{ bytes: vault.MAX_FILE_BYTES + 1 }, RangeError],
+		[{ key: "short" }, TypeError],
+		[{ key: vault.bytesToBase64(new Uint8Array(16)) }, RangeError],
+		[{ label: "" }, RangeError]
+	];
+	for (const [changes, errorType] of bad) {
+		assert.throws(() => vault.validatePayload(withAttachment(changes)), errorType, JSON.stringify(changes));
+	}
+	assert.throws(() => vault.validatePayload({ posts: [{ title: "T", date: "2026-12-18", paragraphs: ["p"], attachments: [] }] }), RangeError);
+});
+
+/* ---------- attachment files ---------- */
+
+test("encryptFile then decryptFile gives back every byte, and keys differ each time", async () => {
+	const bytes = Uint8Array.from({ length: 70000 }, (_, i) => (i * 31) % 256);
+	const a = await vault.encryptFile(bytes, FILE_TOOLS);
+	const b = await vault.encryptFile(bytes, FILE_TOOLS);
+	assert.deepEqual(await vault.decryptFile(a.sealed, a.key, subtle), bytes);
+	assert.notEqual(a.key, b.key);
+	assert.notEqual(a.sealed.data, b.sealed.data);
+	assert.ok(!JSON.stringify(a.sealed).includes(a.key), "the key must not be inside the encrypted file");
+	assert.equal(vault.base64ToBytes(a.key).length, 32);
+});
+
+test("a one-byte file works, and the wrong key or a changed byte is detected", async () => {
+	const { sealed, key } = await vault.encryptFile(new Uint8Array([42]), FILE_TOOLS);
+	assert.deepEqual(await vault.decryptFile(sealed, key, subtle), new Uint8Array([42]));
+	await assert.rejects(vault.decryptFile(sealed, KEY, subtle), vault.DamagedFileError);
+	const data = vault.base64ToBytes(sealed.data);
+	data[0] ^= 0x80;
+	await assert.rejects(vault.decryptFile({ ...sealed, data: vault.bytesToBase64(data) }, key, subtle), vault.DamagedFileError);
+});
+
+test("encryptFile refuses empty, too large or wrong inputs", async () => {
+	await assert.rejects(vault.encryptFile(new Uint8Array(0), FILE_TOOLS), RangeError);
+	await assert.rejects(vault.encryptFile(new Uint8Array(vault.MAX_FILE_BYTES + 1), FILE_TOOLS), RangeError);
+	await assert.rejects(vault.encryptFile([1, 2, 3], FILE_TOOLS), TypeError);
+	await assert.rejects(vault.encryptFile(new Uint8Array(1), null), TypeError);
+	await assert.rejects(vault.encryptFile(new Uint8Array(1), { subtle }), TypeError);
+	await assert.rejects(vault.encryptFile(new Uint8Array(1), { subtle, randomBytes: () => new Uint8Array(4) }), TypeError);
+});
+
+test("parseFileVault and decryptFile refuse broken files and keys", async () => {
+	const { sealed, key } = await vault.encryptFile(new Uint8Array([1, 2, 3]), FILE_TOOLS);
+	const cases = [
+		[null, TypeError],
+		[{ ...sealed, format: "amnuay-private-blog" }, RangeError],
+		[{ ...sealed, version: 2 }, RangeError],
+		[{ ...sealed, cipher: null }, TypeError],
+		[{ ...sealed, cipher: { ...sealed.cipher, name: "AES-CBC" } }, RangeError],
+		[{ ...sealed, cipher: { ...sealed.cipher, iv: vault.bytesToBase64(new Uint8Array(16)) } }, RangeError],
+		[{ ...sealed, data: vault.bytesToBase64(new Uint8Array(16)) }, RangeError],
+		[{ ...sealed, data: "not base64!" }, TypeError]
+	];
+	for (const [file, errorType] of cases) {
+		assert.throws(() => vault.parseFileVault(file), errorType);
+	}
+	await assert.rejects(vault.decryptFile(sealed, "short", subtle), TypeError);
+	await assert.rejects(vault.decryptFile(sealed, vault.bytesToBase64(new Uint8Array(16)), subtle), RangeError);
+	await assert.rejects(vault.decryptFile(sealed, key, {}), TypeError);
+});
+
+test("Base64 handles inputs larger than one internal chunk", () => {
+	const big = Uint8Array.from({ length: 0x8000 * 3 + 5 }, (_, i) => i % 251);
+	assert.deepEqual(vault.base64ToBytes(vault.bytesToBase64(big)), big);
+});
+
+test("published attachment files are valid encrypted files with neutral names and no plain text", () => {
+	const folder = path.join(__dirname, "..", "blog", "private", "files");
+	const names = fs.existsSync(folder) ? fs.readdirSync(folder) : [];
+	for (const name of names) {
+		assert.match(name, /^file-\d{8}-\d+\.enc\.json$/, "file names must not reveal the topic");
+		const text = fs.readFileSync(path.join(folder, name), "utf8");
+		const parts = vault.parseFileVault(JSON.parse(text));
+		assert.ok(parts.data.length > 16);
+		for (const secret of ["EXIM", "pptx", "\"key\""]) {
+			assert.ok(!text.includes(secret), `found "${secret}" in ${name}`);
+		}
+	}
+});

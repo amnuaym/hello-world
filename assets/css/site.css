@@ -384,6 +384,22 @@ html:lang(th) h1, html:lang(th) h2, html:lang(th) h3 { line-height: 1.4; letter-
 .private-post + .private-post { margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--line); }
 .private-post h2 { margin-top: 0.25rem; }
 .private-post h2:focus { outline: none; } /* Focus moves here by script after unlocking (tabindex -1); it is not a control. */
+.private-post h3 { font-size: var(--step-1); margin-top: 2rem; }
+.private-post li { margin-bottom: 0.4rem; }
+/* Wide tables scroll sideways inside their own box instead of widening the page (WCAG 1.4.10 reflow). */
+.table-scroll { overflow-x: auto; margin: 1rem 0 1.5rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+.table-scroll:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px; }
+.table-scroll table { width: 100%; border-collapse: collapse; font-size: var(--step--1); }
+.table-scroll caption { caption-side: top; text-align: left; padding: 0.75rem 0.9rem 0.25rem; font-weight: 600; color: var(--ink); }
+.table-scroll th, .table-scroll td { padding: 0.5rem 0.9rem; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+.table-scroll thead th { font-weight: 600; color: var(--ink); background: var(--mist); }
+.table-scroll tbody th { font-weight: 600; color: var(--ink); }
+.source-links { font-size: var(--step--1); }
+.source-links a { overflow-wrap: anywhere; }
+.attachments { margin-top: 2.5rem; padding: 1.25rem 1.25rem 0.75rem; border: 1px dashed var(--line-strong); border-radius: 8px; background: var(--paper); }
+.attachments h3 { margin-top: 0; }
+.attachments ul { list-style: none; padding: 0; margin: 0; }
+.attachments .meta { margin: 0.5rem 0 0.25rem; overflow-wrap: anywhere; }
 
 .meta { font-family: var(--font-mono); font-size: var(--step--1); font-weight: 500; color: var(--slate); margin-bottom: 0.75rem; }
 

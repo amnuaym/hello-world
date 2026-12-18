@@ -14,6 +14,11 @@
  *   - cipher: AES-GCM with a 256-bit key and a random 12-byte IV (initialization
  *     vector). GCM also detects a wrong password or any change to the file.
  *
+ * Attachments (for example a slide deck to download) are stored as separate
+ * encrypted files. Each file has its own random 256-bit AES-GCM key, and that key
+ * is kept only inside the password-encrypted posts. So the file can be opened
+ * only after the posts are unlocked, and the password itself is not kept in memory.
+ *
  * No DOM access here. Works in the browser (window.PrivateVault) and in Node.js
  * (module.exports), so the same code encrypts (tools/encrypt-private-blog.js),
  * decrypts (blog/private.html) and is unit tested (tests/private-vault.test.js).
@@ -31,19 +36,41 @@
 
 	const FORMAT = "amnuay-private-blog";
 	const FORMAT_VERSION = 1;
+	const FILE_FORMAT = "amnuay-private-file";
+	const FILE_FORMAT_VERSION = 1;
+	const FILE_KEY_BYTES = 32;
+	const MAX_FILE_BYTES = 25 * 1024 * 1024;
 	const DEFAULT_ITERATIONS = 600000;
 	const MIN_ITERATIONS = 100000;
 	const MAX_ITERATIONS = 10000000;
 	const SALT_BYTES = 16;
 	const IV_BYTES = 12;
 	const MIN_PASSWORD_LENGTH = 8;
-	const LIMITS = Object.freeze({ title: 200, paragraph: 20000, paragraphs: 500, posts: 500 });
+	const LIMITS = Object.freeze({
+		title: 200, paragraph: 20000, paragraphs: 500, posts: 500,
+		blocks: 500, listItems: 200, tableColumns: 12, tableRows: 200, cell: 2000,
+		links: 200, attachments: 20, fileName: 120
+	});
+	const BLOCK_TYPES = Object.freeze(["heading", "paragraph", "list", "table", "links"]);
+	/** Attachment files live next to the posts, in private/files/, with a plain safe name. */
+	const ATTACHMENT_PATH_PATTERN = /^files\/[a-z0-9][a-z0-9-]{0,100}\.enc\.json$/;
+	/** Download names: letters, digits, space, dot, dash, underscore, en dash; no folders. */
+	const FILE_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 ._\u2013-]*\.[A-Za-z0-9]{1,8}$/;
+	const MEDIA_TYPE_PATTERN = /^[a-z]+\/[a-z0-9.+-]+$/;
 
 	/** Thrown when the password is wrong or the encrypted file was changed. */
 	class WrongPasswordError extends Error {
 		constructor() {
 			super("The password is not right, or the encrypted file was changed.");
 			this.name = "WrongPasswordError";
+		}
+	}
+
+	/** Thrown when an attachment file does not match its key or was changed. */
+	class DamagedFileError extends Error {
+		constructor() {
+			super("The file could not be opened: it was changed or does not match its post.");
+			this.name = "DamagedFileError";
 		}
 	}
 
@@ -67,6 +94,42 @@
 		}
 	}
 
+	/** Like requireString, but an empty string is allowed (an empty table cell). */
+	function requireText(value, name, maxLength) {
+		if (typeof value !== "string") {
+			throw new TypeError(`${name} must be a string`);
+		}
+		if (value.length > maxLength) {
+			throw new RangeError(`${name} must be at most ${maxLength} characters`);
+		}
+	}
+
+	function requireArray(value, name, minLength, maxLength) {
+		if (!Array.isArray(value)) {
+			throw new TypeError(`${name} must be an array`);
+		}
+		if (value.length < minLength) {
+			throw new RangeError(`${name} must have at least ${minLength} item(s)`);
+		}
+		if (value.length > maxLength) {
+			throw new RangeError(`${name} must have at most ${maxLength} items`);
+		}
+	}
+
+	/** Only https:// links to a real host are allowed, so no "javascript:" or data links reach the page. */
+	function requireHttpsUrl(value, name) {
+		requireString(value, name, 2000);
+		let url;
+		try {
+			url = new URL(value);
+		} catch (error) {
+			throw new RangeError(`${name} must be a full https:// link`);
+		}
+		if (url.protocol !== "https:" || url.hostname === "" || url.username !== "" || url.password !== "") {
+			throw new RangeError(`${name} must be a full https:// link without a user name`);
+		}
+	}
+
 	function requireSubtle(subtle) {
 		if (subtle === null || typeof subtle !== "object" || typeof subtle.decrypt !== "function") {
 			throw new TypeError("subtle must be a Web Crypto SubtleCrypto object");
@@ -82,11 +145,13 @@
 		if (!(bytes instanceof Uint8Array)) {
 			throw new TypeError("bytes must be a Uint8Array");
 		}
-		let binary = "";
-		for (const byte of bytes) {
-			binary += String.fromCharCode(byte);
+		// Build the text in chunks: one character per byte, without a huge argument list.
+		const CHUNK = 0x8000;
+		const parts = [];
+		for (let start = 0; start < bytes.length; start += CHUNK) {
+			parts.push(String.fromCharCode.apply(null, bytes.subarray(start, start + CHUNK)));
 		}
-		return btoa(binary);
+		return btoa(parts.join(""));
 	}
 
 	/** @param {string} text @returns {Uint8Array} */
@@ -100,10 +165,82 @@
 
 	/* ---------- content ---------- */
 
+	/** Check one content block and return a frozen copy with only the known fields. */
+	function validateBlock(block, name) {
+		requireObject(block, name);
+		if (!BLOCK_TYPES.includes(block.type)) {
+			throw new RangeError(`${name}.type must be one of: ${BLOCK_TYPES.join(", ")}`);
+		}
+		if (block.type === "heading" || block.type === "paragraph") {
+			requireString(block.text, `${name}.text`, block.type === "heading" ? LIMITS.title : LIMITS.paragraph);
+			return Object.freeze({ type: block.type, text: block.text });
+		}
+		if (block.type === "list") {
+			requireArray(block.items, `${name}.items`, 1, LIMITS.listItems);
+			block.items.forEach((text, i) => requireString(text, `${name}.items[${i}]`, LIMITS.paragraph));
+			return Object.freeze({ type: "list", items: Object.freeze([...block.items]) });
+		}
+		if (block.type === "table") {
+			requireString(block.caption, `${name}.caption`, LIMITS.title);
+			requireArray(block.columns, `${name}.columns`, 1, LIMITS.tableColumns);
+			block.columns.forEach((text, i) => requireText(text, `${name}.columns[${i}]`, LIMITS.cell));
+			requireArray(block.rows, `${name}.rows`, 1, LIMITS.tableRows);
+			const rows = block.rows.map((row, r) => {
+				requireArray(row, `${name}.rows[${r}]`, block.columns.length, block.columns.length);
+				row.forEach((text, c) => requireText(text, `${name}.rows[${r}][${c}]`, LIMITS.cell));
+				return Object.freeze([...row]);
+			});
+			return Object.freeze({
+				type: "table", caption: block.caption,
+				columns: Object.freeze([...block.columns]), rows: Object.freeze(rows)
+			});
+		}
+		// "links": a list of outside sources.
+		requireArray(block.items, `${name}.items`, 1, LIMITS.links);
+		const items = block.items.map((link, i) => {
+			const itemName = `${name}.items[${i}]`;
+			requireObject(link, itemName);
+			requireString(link.text, `${itemName}.text`, LIMITS.cell);
+			requireHttpsUrl(link.href, `${itemName}.href`);
+			return Object.freeze({ text: link.text, href: link.href });
+		});
+		return Object.freeze({ type: "links", items: Object.freeze(items) });
+	}
+
+	/** Check one attachment entry (a file to download) and return a frozen copy. */
+	function validateAttachment(attachment, name) {
+		requireObject(attachment, name);
+		requireString(attachment.label, `${name}.label`, LIMITS.title);
+		if (typeof attachment.path !== "string" || !ATTACHMENT_PATH_PATTERN.test(attachment.path)) {
+			throw new RangeError(`${name}.path must look like "files/name.enc.json"`);
+		}
+		if (typeof attachment.fileName !== "string" || attachment.fileName.length > LIMITS.fileName
+			|| !FILE_NAME_PATTERN.test(attachment.fileName)) {
+			throw new RangeError(`${name}.fileName must be a plain file name with an extension`);
+		}
+		if (typeof attachment.mediaType !== "string" || !MEDIA_TYPE_PATTERN.test(attachment.mediaType)) {
+			throw new RangeError(`${name}.mediaType must be a media type such as application/pdf`);
+		}
+		if (!Number.isInteger(attachment.bytes) || attachment.bytes < 1 || attachment.bytes > MAX_FILE_BYTES) {
+			throw new RangeError(`${name}.bytes must be a whole number from 1 to ${MAX_FILE_BYTES}`);
+		}
+		const key = base64ToBytes(attachment.key);
+		if (key.length !== FILE_KEY_BYTES) {
+			throw new RangeError(`${name}.key must be ${FILE_KEY_BYTES} bytes`);
+		}
+		return Object.freeze({
+			label: attachment.label, path: attachment.path, fileName: attachment.fileName,
+			mediaType: attachment.mediaType, bytes: attachment.bytes, key: attachment.key
+		});
+	}
+
 	/**
 	 * Check the private posts and return a frozen copy.
-	 * Shape: { posts: [{ title, date: "YYYY-MM-DD", paragraphs: [string, …] }, …] }
-	 * Posts are plain text (no HTML), so the page can show them safely with textContent.
+	 * Shape: { posts: [{ title, date: "YYYY-MM-DD", paragraphs?: [string, …],
+	 *                    blocks?: [block, …], attachments?: [attachment, …] }, …] }
+	 * A post needs paragraphs, blocks or both. Blocks are headings, paragraphs,
+	 * lists, tables and https links. Everything is plain text (no HTML), so the
+	 * page can show it safely with textContent. Unknown fields are dropped.
 	 */
 	function validatePayload(payload) {
 		requireObject(payload, "payload");
@@ -122,14 +259,29 @@
 				|| new Date(`${post.date}T00:00:00Z`).toISOString().slice(0, 10) !== post.date) {
 				throw new RangeError(`${name}.date must be a real date written YYYY-MM-DD`);
 			}
-			if (!Array.isArray(post.paragraphs) || post.paragraphs.length === 0) {
-				throw new TypeError(`${name}.paragraphs must be a non-empty array`);
+			if (post.paragraphs === undefined && post.blocks === undefined) {
+				throw new TypeError(`${name} needs paragraphs or blocks`);
 			}
-			if (post.paragraphs.length > LIMITS.paragraphs) {
-				throw new RangeError(`${name} has more than ${LIMITS.paragraphs} paragraphs`);
+			const result = { title: post.title, date: post.date };
+			if (post.paragraphs !== undefined) {
+				if (!Array.isArray(post.paragraphs) || post.paragraphs.length === 0) {
+					throw new TypeError(`${name}.paragraphs must be a non-empty array`);
+				}
+				if (post.paragraphs.length > LIMITS.paragraphs) {
+					throw new RangeError(`${name} has more than ${LIMITS.paragraphs} paragraphs`);
+				}
+				post.paragraphs.forEach((text, p) => requireString(text, `${name}.paragraphs[${p}]`, LIMITS.paragraph));
+				result.paragraphs = Object.freeze([...post.paragraphs]);
 			}
-			post.paragraphs.forEach((text, p) => requireString(text, `${name}.paragraphs[${p}]`, LIMITS.paragraph));
-			return Object.freeze({ title: post.title, date: post.date, paragraphs: Object.freeze([...post.paragraphs]) });
+			if (post.blocks !== undefined) {
+				requireArray(post.blocks, `${name}.blocks`, 1, LIMITS.blocks);
+				result.blocks = Object.freeze(post.blocks.map((block, b) => validateBlock(block, `${name}.blocks[${b}]`)));
+			}
+			if (post.attachments !== undefined) {
+				requireArray(post.attachments, `${name}.attachments`, 1, LIMITS.attachments);
+				result.attachments = Object.freeze(post.attachments.map((item, a) => validateAttachment(item, `${name}.attachments[${a}]`)));
+			}
+			return Object.freeze(result);
 		});
 		return Object.freeze({ posts: Object.freeze(posts) });
 	}
@@ -244,7 +396,98 @@
 		return validatePayload(JSON.parse(new TextDecoder().decode(plain)));
 	}
 
+	/* ---------- attachment files ---------- */
+
+	/** Turn a Base64 file key into an AES-GCM key. */
+	async function importFileKey(keyBase64, subtle) {
+		requireSubtle(subtle);
+		const raw = base64ToBytes(keyBase64);
+		if (raw.length !== FILE_KEY_BYTES) {
+			throw new RangeError(`file key must be ${FILE_KEY_BYTES} bytes`);
+		}
+		return subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+	}
+
+	/**
+	 * Encrypt a file (for example a slide deck) with a new random key.
+	 * @param {Uint8Array} bytes the file's contents, 1 byte to 25 MiB.
+	 * @param {{subtle: SubtleCrypto, randomBytes: (n: number) => Uint8Array}} tools
+	 * @returns {Promise<Readonly<{sealed: object, key: string}>>} the encrypted file and its
+	 *   Base64 key. The key must go ONLY into the password-encrypted posts.
+	 */
+	async function encryptFile(bytes, tools) {
+		if (!(bytes instanceof Uint8Array)) {
+			throw new TypeError("bytes must be a Uint8Array");
+		}
+		if (bytes.length === 0 || bytes.length > MAX_FILE_BYTES) {
+			throw new RangeError(`file must be 1 to ${MAX_FILE_BYTES} bytes`);
+		}
+		requireObject(tools, "tools");
+		requireSubtle(tools.subtle);
+		if (typeof tools.randomBytes !== "function") {
+			throw new TypeError("tools.randomBytes must be a function");
+		}
+		const rawKey = tools.randomBytes(FILE_KEY_BYTES);
+		const iv = tools.randomBytes(IV_BYTES);
+		if (!(rawKey instanceof Uint8Array) || rawKey.length !== FILE_KEY_BYTES || !(iv instanceof Uint8Array) || iv.length !== IV_BYTES) {
+			throw new TypeError("tools.randomBytes must return a Uint8Array of the asked length");
+		}
+		const key = bytesToBase64(rawKey);
+		const cryptoKey = await importFileKey(key, tools.subtle);
+		const sealed = new Uint8Array(await tools.subtle.encrypt({ name: "AES-GCM", iv }, cryptoKey, bytes));
+		return Object.freeze({
+			sealed: Object.freeze({
+				format: FILE_FORMAT,
+				version: FILE_FORMAT_VERSION,
+				cipher: Object.freeze({ name: "AES-GCM", iv: bytesToBase64(iv) }),
+				data: bytesToBase64(sealed)
+			}),
+			key
+		});
+	}
+
+	/** Check an encrypted attachment file's fields and return a frozen copy. */
+	function parseFileVault(file) {
+		requireObject(file, "file");
+		if (file.format !== FILE_FORMAT || file.version !== FILE_FORMAT_VERSION) {
+			throw new RangeError(`file must be format "${FILE_FORMAT}" version ${FILE_FORMAT_VERSION}`);
+		}
+		requireObject(file.cipher, "file.cipher");
+		if (file.cipher.name !== "AES-GCM") {
+			throw new RangeError("file.cipher must be AES-GCM");
+		}
+		const iv = base64ToBytes(file.cipher.iv);
+		const data = base64ToBytes(file.data);
+		if (iv.length !== IV_BYTES) {
+			throw new RangeError(`file.cipher.iv must be ${IV_BYTES} bytes`);
+		}
+		if (data.length <= 16) {
+			throw new RangeError("file.data is too short to hold any content");
+		}
+		return Object.freeze({ iv, data });
+	}
+
+	/**
+	 * Decrypt an attachment file with the key from its post.
+	 * @returns {Promise<Uint8Array>} the original file's bytes.
+	 * @throws {DamagedFileError} when the key does not match or the file was changed.
+	 */
+	async function decryptFile(file, keyBase64, subtle) {
+		const parts = parseFileVault(file);
+		const key = await importFileKey(keyBase64, subtle);
+		try {
+			return new Uint8Array(await subtle.decrypt({ name: "AES-GCM", iv: parts.iv }, key, parts.data));
+		} catch (error) {
+			if (error && error.name === "OperationError") {
+				throw new DamagedFileError();
+			}
+			throw error;
+		}
+	}
+
 	return Object.freeze({
+		FILE_FORMAT, FILE_FORMAT_VERSION, MAX_FILE_BYTES, DamagedFileError,
+		encryptFile, parseFileVault, decryptFile,
 		FORMAT, FORMAT_VERSION, DEFAULT_ITERATIONS, MIN_PASSWORD_LENGTH, LIMITS,
 		WrongPasswordError, bytesToBase64, base64ToBytes, validatePayload, parseVault,
 		deriveKey, encryptPayload, decryptVault
