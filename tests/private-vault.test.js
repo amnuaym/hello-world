@@ -346,11 +346,66 @@ test("published attachment files are valid encrypted files with neutral names an
 	const names = fs.existsSync(folder) ? fs.readdirSync(folder) : [];
 	for (const name of names) {
 		assert.match(name, /^file-\d{8}-\d+\.enc\.json$/, "file names must not reveal the topic");
-		const text = fs.readFileSync(path.join(folder, name), "utf8");
-		const parts = vault.parseFileVault(JSON.parse(text));
-		assert.ok(parts.data.length > 16);
-		for (const secret of ["EXIM", "pptx", "\"key\""]) {
-			assert.ok(!text.includes(secret), `found "${secret}" in ${name}`);
-		}
+		const file = JSON.parse(fs.readFileSync(path.join(folder, name), "utf8"));
+		// Only the encrypted-file fields: no key, file name, title or other plain text sits next to the data.
+		assert.deepEqual(Object.keys(file).sort(), ["cipher", "data", "format", "version"], name);
+		assert.deepEqual(Object.keys(file.cipher).sort(), ["iv", "name"], name);
+		const parts = vault.parseFileVault(file);
+		// The data must not be a plain file: no ZIP/PowerPoint ("PK"), JPEG (FF D8 FF) or PNG (89 50 4E 47) start.
+		// (Text searches on the Base64 are not used: random Base64 of megabytes can contain any short word.)
+		const head = [...parts.data.subarray(0, 4)];
+		assert.ok(!(head[0] === 0x50 && head[1] === 0x4B && head[2] === 0x03 && head[3] === 0x04), `${name} looks like a plain ZIP file`);
+		assert.ok(!(head[0] === 0xFF && head[1] === 0xD8 && head[2] === 0xFF), `${name} looks like a plain JPEG file`);
+		assert.ok(!(head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4E && head[3] === 0x47), `${name} looks like a plain PNG file`);
 	}
+});
+
+/* ---------- pictures and open-close sections ---------- */
+
+const imageBlock = Object.freeze({
+	type: "image", path: "files/file-20261219-1.enc.json", mediaType: "image/jpeg", key: KEY,
+	alt: "Slide 1: title", caption: "Slide 1 of 22", width: 1920, height: 1080
+});
+
+test("image and details blocks survive encrypt and decrypt unchanged", async () => {
+	const payload = { posts: [{ title: "Slides", date: "2026-12-19", blocks: [
+		imageBlock,
+		{ type: "details", summary: "Text version", blocks: [{ type: "heading", text: "H" }, { ...imageBlock, caption: "" }] }
+	] }] };
+	const opened = await vault.decryptVault(await vault.encryptPayload(payload, PASSWORD, FAST), PASSWORD, subtle);
+	assert.deepEqual(JSON.parse(JSON.stringify(opened)), payload);
+	assert.ok(Object.isFrozen(opened.posts[0].blocks[1].blocks));
+});
+
+test("an image without a caption gets an empty caption, and unknown fields are dropped", () => {
+	const { caption, ...noCaption } = imageBlock;
+	const block = vault.validatePayload({ posts: [{ title: "T", date: "2026-12-19", blocks: [{ ...noCaption, src: "https://evil.example/x.jpg" }] }] }).posts[0].blocks[0];
+	assert.equal(caption, "Slide 1 of 22");
+	assert.equal(block.caption, "");
+	assert.deepEqual(Object.keys(block), ["type", "path", "mediaType", "key", "alt", "caption", "width", "height"]);
+});
+
+test("validatePayload refuses broken pictures and nested or empty sections", () => {
+	const withBlock = (block) => ({ posts: [{ title: "T", date: "2026-12-19", blocks: [block] }] });
+	const bad = [
+		[{ ...imageBlock, alt: "" }, RangeError],
+		[{ ...imageBlock, alt: undefined }, TypeError],
+		[{ ...imageBlock, path: "https://evil.example/a.enc.json" }, RangeError],
+		[{ ...imageBlock, path: "files/../posts.enc.json" }, RangeError],
+		[{ ...imageBlock, mediaType: "image/svg+xml" }, RangeError],
+		[{ ...imageBlock, mediaType: "text/html" }, RangeError],
+		[{ ...imageBlock, key: vault.bytesToBase64(new Uint8Array(31)) }, RangeError],
+		[{ ...imageBlock, width: 0 }, RangeError],
+		[{ ...imageBlock, height: 10001 }, RangeError],
+		[{ ...imageBlock, width: "1920" }, RangeError],
+		[{ ...imageBlock, caption: 5 }, TypeError],
+		[{ type: "details", summary: "", blocks: [{ type: "paragraph", text: "p" }] }, RangeError],
+		[{ type: "details", summary: "S", blocks: [] }, RangeError],
+		[{ type: "details", summary: "S", blocks: [{ type: "details", summary: "S2", blocks: [{ type: "paragraph", text: "p" }] }] }, RangeError],
+		[{ type: "details", summary: "S", blocks: [{ type: "paragraph", text: "" }] }, RangeError]
+	];
+	for (const [block, errorType] of bad) {
+		assert.throws(() => vault.validatePayload(withBlock(block)), errorType, JSON.stringify(block).slice(0, 90));
+	}
+	assert.deepEqual([...vault.IMAGE_MEDIA_TYPES], ["image/jpeg", "image/png", "image/webp"]);
 });

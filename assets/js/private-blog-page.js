@@ -91,6 +91,74 @@
 		return box;
 	}
 
+	/** Fetch an encrypted file from private/files/ and open it with its key. */
+	async function loadEncryptedFile(filePath, key) {
+		const response = await fetch(`private/${filePath}`, { cache: "no-store" });
+		if (!response.ok) {
+			throw new Error(`could not download ${filePath} (HTTP ${response.status})`);
+		}
+		return window.PrivateVault.decryptFile(await response.json(), key, window.crypto.subtle);
+	}
+
+	/** Decrypt one picture and show it; the link around it opens the full-size picture. */
+	async function showImage(block, image, link, figure) {
+		try {
+			const bytes = await loadEncryptedFile(block.path, block.key);
+			const url = URL.createObjectURL(new Blob([bytes], { type: block.mediaType }));
+			image.src = url; // The URL stays valid while the page is open, for the full-size link.
+			link.href = url;
+			figure.classList.remove("is-loading");
+		} catch (error) {
+			figure.classList.remove("is-loading");
+			figure.classList.add("is-error");
+			figure.append(textElement("p", "Sorry, this picture could not be opened. The text version below has the same content.", "form-status is-error"));
+			throw error; // Keep the real error visible in the browser console.
+		}
+	}
+
+	/**
+	 * Pictures are decrypted only when they come near the screen, so a long post
+	 * does not download every picture at once. Without IntersectionObserver, all load now.
+	 */
+	const imageObserver = "IntersectionObserver" in window
+		? new IntersectionObserver((entries, observer) => {
+			for (const entry of entries) {
+				if (entry.isIntersecting) {
+					observer.unobserve(entry.target);
+					entry.target.startLoading();
+				}
+			}
+		}, { rootMargin: "1200px 0px" })
+		: null;
+
+	function renderImage(block) {
+		const figure = document.createElement("figure");
+		figure.className = "post-image is-loading";
+		const link = document.createElement("a");
+		link.target = "_blank";
+		link.rel = "noopener";
+		link.setAttribute("aria-label", `Open full size: ${block.caption || block.alt}`);
+		const image = document.createElement("img");
+		image.alt = block.alt;
+		image.width = block.width; // Reserves the right space before the picture is decrypted.
+		image.height = block.height;
+		image.decoding = "async";
+		link.append(image);
+		figure.append(link);
+		if (block.caption) {
+			figure.append(textElement("figcaption", block.caption));
+		}
+		figure.startLoading = () => {
+			showImage(block, image, link, figure).catch((error) => console.error(error));
+		};
+		if (imageObserver) {
+			imageObserver.observe(figure);
+		} else {
+			figure.startLoading();
+		}
+		return figure;
+	}
+
 	function renderBlock(block) {
 		if (block.type === "heading") {
 			return textElement("h3", block.text);
@@ -122,6 +190,18 @@
 			}
 			return list;
 		}
+		if (block.type === "image") {
+			return renderImage(block);
+		}
+		if (block.type === "details") {
+			const details = document.createElement("details");
+			details.className = "post-details";
+			details.append(textElement("summary", block.summary));
+			for (const inner of block.blocks) {
+				details.append(renderBlock(inner));
+			}
+			return details;
+		}
 		throw new Error(`unknown block type: ${block.type}`);
 	}
 
@@ -130,11 +210,7 @@
 		button.disabled = true;
 		statusLine.textContent = "Preparing the download…";
 		try {
-			const response = await fetch(`private/${attachment.path}`, { cache: "no-store" });
-			if (!response.ok) {
-				throw new Error(`could not download the file (HTTP ${response.status})`);
-			}
-			const bytes = await window.PrivateVault.decryptFile(await response.json(), attachment.key, window.crypto.subtle);
+			const bytes = await loadEncryptedFile(attachment.path, attachment.key);
 			const url = URL.createObjectURL(new Blob([bytes], { type: attachment.mediaType }));
 			const link = document.createElement("a");
 			link.href = url;
