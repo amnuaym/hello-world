@@ -2,7 +2,7 @@
 
 Welcome! This repository holds my personal website: a home page with my portfolio, work experience, education, blog, about and contact sections, plus blog posts. It keeps growing over time, so some parts are still a work in progress.
 
-- **Live site:** <https://amnuaym.github.io/hello-world/> (GitHub Pages gives a project site the address `<owner>.github.io/<repository>`, see [GitHub Docs: What is GitHub Pages?](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages))
+- **Live site:** https://www.amnuay.net
 - **Source code:** <https://github.com/amnuaym/hello-world>
 
 ---
