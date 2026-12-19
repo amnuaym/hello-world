@@ -733,9 +733,9 @@ class TestVolunteering(unittest.TestCase):
     """Owner's request 2026-12-19: Volunteering section below Education, same timeline style."""
 
     EXPECTED = (
-        ("October 2026 to now", "Oct 2026 &mdash; Present", "Committee Member", "Kanchanaburi Province Squash Club", "Sport promotion"),
-        ("June 2012 to now", "Jun 2012 &mdash; Present", "Committee", "Thailand Squash Rackets Association (TSRA)", "Health"),
-        ("December 2025", "Dec 2025", "Competition Manager, Squash, 33rd SEA Games Bangkok", "Thailand Squash Rackets Association (TSRA)", "Arts and Culture"),
+        ("October 2026 to now", "Oct 2026 &mdash; Present", "Board Member", "Kanchanaburi Province Squash Club", "Sport promotion"),
+        ("June 2012 to now", "Jun 2012 &mdash; Present", "Board Member", "Thailand Squash Rackets Association (TSRA)", "Health"),
+        ("November 2025 to December 2025", "Nov 2025 &mdash; Dec 2025", "Competition Manager, Squash, 33rd SEA Games Bangkok", "Thailand Squash Rackets Association (TSRA)", "Arts and Culture"),
         ("January 2018 to December 2018", "Jan 2018 &mdash; Dec 2018", "IT Steering Committee Member", "Thammasat University", "Science and Technology"),
     )
 
