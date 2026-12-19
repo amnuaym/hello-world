@@ -729,6 +729,67 @@ class TestEducation(unittest.TestCase):
         self.assertEqual(self.source.count('<li class="job">'), 12)
 
 
+class TestVolunteering(unittest.TestCase):
+    """Owner's request 2026-12-19: Volunteering section below Education, same timeline style."""
+
+    EXPECTED = (
+        ("June 2012 to now", "Jun 2012 &mdash; Present", "Board of Committee", "Thailand Squash Rackets Association (TSRA)", "Health"),
+        ("December 2025", "Dec 2025", "Competition Manager, Squash, 33rd SEA Games Bangkok", "Thailand Squash Rackets Association (TSRA)", "Arts and Culture"),
+        ("January 2018 to December 2018", "Jan 2018 &mdash; Dec 2018", "IT Steering Committee Member", "Thammasat University", "Science and Technology"),
+    )
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.source = without_i18n_keys((REPO_ROOT / "index.html").read_text(encoding="utf-8"))
+        cls.page = parse_page(REPO_ROOT / "index.html")
+        parts = cls.source.split('<section id="volunteering"')
+        if len(parts) != 2:
+            raise AssertionError(f"expected exactly one volunteering section, found {len(parts) - 1}")
+        cls.section = parts[1].split("</section>")[0]
+        cls.entries = cls.section.split('<li class="job volunteer">')[1:]
+
+    def test_section_is_in_navigation_right_after_education(self) -> None:
+        self.assertIn("volunteering", self.page.ids())
+        hrefs = [a.get("href") for a in self.page.find("a")]
+        self.assertEqual(hrefs.index("#volunteering"), hrefs.index("#education") + 1)
+
+    def test_section_sits_between_education_and_blog(self) -> None:
+        order = [self.source.index(f'<section id="{name}"') for name in ("education", "volunteering", "blog")]
+        self.assertEqual(order, sorted(order))
+
+    def test_entries_match_the_owner_list_newest_first_by_start(self) -> None:
+        self.assertEqual(len(self.entries), len(self.EXPECTED))
+        for entry, (label, when, title, org, cause) in zip(self.entries, self.EXPECTED):
+            with self.subTest(title=title):
+                self.assertIn(f'<p class="when" aria-label="{label}">{when}</p>', entry)
+                self.assertIn(f"<h3>{title}</h3>", entry)
+                self.assertIn(f'<p class="org">{org}</p>', entry)
+                self.assertIn(f"<li>{cause}</li>", entry)
+
+    def test_every_entry_has_a_two_sentence_explanation_and_tags(self) -> None:
+        for entry in self.entries:
+            with self.subTest(entry=entry[:80]):
+                summary = entry.split('<p class="summary">')[1].split("</p>")[0]
+                sentences = [s for s in summary.split(". ") if s.strip()]
+                self.assertEqual(len(sentences), 2)
+                tags = entry.split('<ul class="tags"')[1].split("</ul>")[0]
+                self.assertGreaterEqual(tags.count("<li>"), 3)
+
+    def test_sea_games_details_kept(self) -> None:
+        sea = self.entries[1]
+        for words in ("Southeast Asian Games", "Technical Delegates", "three squash events", "medal ceremony"):
+            with self.subTest(words=words):
+                self.assertIn(words, sea)
+
+    def test_volunteer_entries_do_not_change_other_counts(self) -> None:
+        self.assertEqual(self.source.count('<li class="job">'), 12)
+        self.assertEqual(self.source.count('<li class="job school">'), 3)
+
+    def test_section_lookup_fails_on_a_page_without_it(self) -> None:
+        """Negative check: the split used above finds nothing on a page with no section."""
+        self.assertEqual(len("<main></main>".split('<section id="volunteering"')), 1)
+
+
 class TestLanguageSwitch(unittest.TestCase):
     """English / Thai switch: English loads first, switch sits in the top header, blog stays English."""
 
