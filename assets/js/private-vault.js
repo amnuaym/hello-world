@@ -49,9 +49,12 @@
 	const LIMITS = Object.freeze({
 		title: 200, paragraph: 20000, paragraphs: 500, posts: 500,
 		blocks: 500, listItems: 200, tableColumns: 12, tableRows: 200, cell: 2000,
-		links: 200, attachments: 20, fileName: 120
+		links: 200, attachments: 20, fileName: 120, alt: 2000
 	});
-	const BLOCK_TYPES = Object.freeze(["heading", "paragraph", "list", "table", "links"]);
+	const BLOCK_TYPES = Object.freeze(["heading", "paragraph", "list", "table", "links", "image", "details"]);
+	/** Picture types a post may show; each picture is an encrypted file like an attachment. */
+	const IMAGE_MEDIA_TYPES = Object.freeze(["image/jpeg", "image/png", "image/webp"]);
+	const MAX_IMAGE_SIDE = 10000;
 	/** Attachment files live next to the posts, in private/files/, with a plain safe name. */
 	const ATTACHMENT_PATH_PATTERN = /^files\/[a-z0-9][a-z0-9-]{0,100}\.enc\.json$/;
 	/** Download names: letters, digits, space, dot, dash, underscore, en dash; no folders. */
@@ -165,8 +168,44 @@
 
 	/* ---------- content ---------- */
 
+	/** An encrypted file's served path, "files/name.enc.json" (no folders, no outside links). */
+	function requireFilePath(value, name) {
+		if (typeof value !== "string" || !ATTACHMENT_PATH_PATTERN.test(value)) {
+			throw new RangeError(`${name} must look like "files/name.enc.json"`);
+		}
+	}
+
+	/** A Base64 AES key of FILE_KEY_BYTES bytes. */
+	function requireFileKey(value, name) {
+		const key = base64ToBytes(value);
+		if (key.length !== FILE_KEY_BYTES) {
+			throw new RangeError(`${name} must be ${FILE_KEY_BYTES} bytes`);
+		}
+	}
+
+	/** A picture: an encrypted image file, with alt text for screen readers (WCAG 1.1.1). */
+	function validateImageBlock(block, name) {
+		requireFilePath(block.path, `${name}.path`);
+		if (!IMAGE_MEDIA_TYPES.includes(block.mediaType)) {
+			throw new RangeError(`${name}.mediaType must be one of: ${IMAGE_MEDIA_TYPES.join(", ")}`);
+		}
+		requireFileKey(block.key, `${name}.key`);
+		requireString(block.alt, `${name}.alt`, LIMITS.alt);
+		requireText(block.caption === undefined ? "" : block.caption, `${name}.caption`, LIMITS.title);
+		for (const side of ["width", "height"]) {
+			if (!Number.isInteger(block[side]) || block[side] < 1 || block[side] > MAX_IMAGE_SIDE) {
+				throw new RangeError(`${name}.${side} must be a whole number from 1 to ${MAX_IMAGE_SIDE}`);
+			}
+		}
+		return Object.freeze({
+			type: "image", path: block.path, mediaType: block.mediaType, key: block.key,
+			alt: block.alt, caption: block.caption === undefined ? "" : block.caption,
+			width: block.width, height: block.height
+		});
+	}
+
 	/** Check one content block and return a frozen copy with only the known fields. */
-	function validateBlock(block, name) {
+	function validateBlock(block, name, insideDetails) {
 		requireObject(block, name);
 		if (!BLOCK_TYPES.includes(block.type)) {
 			throw new RangeError(`${name}.type must be one of: ${BLOCK_TYPES.join(", ")}`);
@@ -179,6 +218,21 @@
 			requireArray(block.items, `${name}.items`, 1, LIMITS.listItems);
 			block.items.forEach((text, i) => requireString(text, `${name}.items[${i}]`, LIMITS.paragraph));
 			return Object.freeze({ type: "list", items: Object.freeze([...block.items]) });
+		}
+		if (block.type === "image") {
+			return validateImageBlock(block, name);
+		}
+		if (block.type === "details") {
+			// A section the reader can open and close; one level only, so no "details" inside.
+			if (insideDetails) {
+				throw new RangeError(`${name}: a "details" block cannot hold another "details" block`);
+			}
+			requireString(block.summary, `${name}.summary`, LIMITS.title);
+			requireArray(block.blocks, `${name}.blocks`, 1, LIMITS.blocks);
+			return Object.freeze({
+				type: "details", summary: block.summary,
+				blocks: Object.freeze(block.blocks.map((inner, i) => validateBlock(inner, `${name}.blocks[${i}]`, true)))
+			});
 		}
 		if (block.type === "table") {
 			requireString(block.caption, `${name}.caption`, LIMITS.title);
@@ -211,9 +265,7 @@
 	function validateAttachment(attachment, name) {
 		requireObject(attachment, name);
 		requireString(attachment.label, `${name}.label`, LIMITS.title);
-		if (typeof attachment.path !== "string" || !ATTACHMENT_PATH_PATTERN.test(attachment.path)) {
-			throw new RangeError(`${name}.path must look like "files/name.enc.json"`);
-		}
+		requireFilePath(attachment.path, `${name}.path`);
 		if (typeof attachment.fileName !== "string" || attachment.fileName.length > LIMITS.fileName
 			|| !FILE_NAME_PATTERN.test(attachment.fileName)) {
 			throw new RangeError(`${name}.fileName must be a plain file name with an extension`);
@@ -224,10 +276,7 @@
 		if (!Number.isInteger(attachment.bytes) || attachment.bytes < 1 || attachment.bytes > MAX_FILE_BYTES) {
 			throw new RangeError(`${name}.bytes must be a whole number from 1 to ${MAX_FILE_BYTES}`);
 		}
-		const key = base64ToBytes(attachment.key);
-		if (key.length !== FILE_KEY_BYTES) {
-			throw new RangeError(`${name}.key must be ${FILE_KEY_BYTES} bytes`);
-		}
+		requireFileKey(attachment.key, `${name}.key`);
 		return Object.freeze({
 			label: attachment.label, path: attachment.path, fileName: attachment.fileName,
 			mediaType: attachment.mediaType, bytes: attachment.bytes, key: attachment.key
@@ -238,6 +287,8 @@
 	 * Check the private posts and return a frozen copy.
 	 * Shape: { posts: [{ title, date: "YYYY-MM-DD", paragraphs?: [string, …],
 	 *                    blocks?: [block, …], attachments?: [attachment, …] }, …] }
+	 * Blocks: heading, paragraph, list, table, links (https only), image (an
+	 * encrypted picture with alt text) and details (a section that opens and closes).
 	 * A post needs paragraphs, blocks or both. Blocks are headings, paragraphs,
 	 * lists, tables and https links. Everything is plain text (no HTML), so the
 	 * page can show it safely with textContent. Unknown fields are dropped.
@@ -275,7 +326,7 @@
 			}
 			if (post.blocks !== undefined) {
 				requireArray(post.blocks, `${name}.blocks`, 1, LIMITS.blocks);
-				result.blocks = Object.freeze(post.blocks.map((block, b) => validateBlock(block, `${name}.blocks[${b}]`)));
+				result.blocks = Object.freeze(post.blocks.map((block, b) => validateBlock(block, `${name}.blocks[${b}]`, false)));
 			}
 			if (post.attachments !== undefined) {
 				requireArray(post.attachments, `${name}.attachments`, 1, LIMITS.attachments);
@@ -486,7 +537,7 @@
 	}
 
 	return Object.freeze({
-		FILE_FORMAT, FILE_FORMAT_VERSION, MAX_FILE_BYTES, DamagedFileError,
+		FILE_FORMAT, FILE_FORMAT_VERSION, MAX_FILE_BYTES, IMAGE_MEDIA_TYPES, DamagedFileError,
 		encryptFile, parseFileVault, decryptFile,
 		FORMAT, FORMAT_VERSION, DEFAULT_ITERATIONS, MIN_PASSWORD_LENGTH, LIMITS,
 		WrongPasswordError, bytesToBase64, base64ToBytes, validatePayload, parseVault,

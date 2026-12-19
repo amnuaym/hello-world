@@ -400,6 +400,23 @@ html:lang(th) h1, html:lang(th) h2, html:lang(th) h3 { line-height: 1.4; letter-
 .attachments h3 { margin-top: 0; }
 .attachments ul { list-style: none; padding: 0; margin: 0; }
 .attachments .meta { margin: 0.5rem 0 0.25rem; overflow-wrap: anywhere; }
+/* Slide pictures: wider than the text column so slide text stays readable, centred on the page. */
+.post-image {
+	position: relative; left: 50%; transform: translateX(-50%);
+	width: min(1120px, calc(100vw - 3rem)); margin: 1.75rem 0;
+}
+.post-image a { display: block; border-radius: 8px; }
+.post-image a:focus-visible { outline: 2px solid var(--jade); outline-offset: 3px; }
+.post-image img {
+	display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px;
+	background: var(--paper); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+.post-image.is-loading img { background: linear-gradient(90deg, var(--line) 0%, var(--mist) 50%, var(--line) 100%); }
+.post-image figcaption { margin-top: 0.5rem; font-size: var(--step--1); color: var(--slate); }
+.post-details { margin-top: 2rem; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+.post-details summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.post-details summary:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px; }
+.post-details[open] summary { margin-bottom: 0.75rem; }
 
 .meta { font-family: var(--font-mono); font-size: var(--step--1); font-weight: 500; color: var(--slate); margin-bottom: 0.75rem; }
 
