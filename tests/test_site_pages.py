@@ -421,6 +421,26 @@ class TestWorkExperience(unittest.TestCase):
             with self.subTest(words=words):
                 self.assertIn(words, about)
 
+    def test_intro_paragraph_mentions_points_requested_by_owner(self) -> None:
+        """Owner's request 2026-12-19: first intro paragraph names strategic management, operation management and freelance consultant, in English and Thai."""
+        raw = (REPO_ROOT / "index.html").read_text(encoding="utf-8")
+        lead = raw.split('data-i18n="hero.lead">')[1].split("</p>")[0]
+        thai = (REPO_ROOT / "assets/js/i18n-th.js").read_text(encoding="utf-8")
+        thai_lead = thai.split('"hero.lead": "')[1].split('",')[0]
+        for words in ("strategic management", "operation management", "freelance consultant"):
+            with self.subTest(language="en", words=words):
+                self.assertIn(words, lead)
+        for words in ("Strategic Management", "Operation Management", "Freelance Consultant"):
+            with self.subTest(language="th", words=words):
+                self.assertIn(words, thai_lead)
+
+    def test_intro_paragraph_check_rejects_missing_words(self) -> None:
+        """Negative check: a lead without the words must fail the same lookup."""
+        old_lead = "leading technology strategy, governance and transformation across insurance."
+        for words in ("strategic management", "operation management", "freelance consultant"):
+            with self.subTest(words=words):
+                self.assertNotIn(words, old_lead)
+
     def test_section_exists_and_is_in_navigation(self) -> None:
         self.assertIn("experience", self.page.ids())
         self.assertIn("#experience", {a.get("href") for a in self.page.find("a")})
