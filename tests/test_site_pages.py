@@ -733,6 +733,7 @@ class TestVolunteering(unittest.TestCase):
     """Owner's request 2026-12-19: Volunteering section below Education, same timeline style."""
 
     EXPECTED = (
+        ("October 2026 to now", "Oct 2026 &mdash; Present", "Committee Member", "Kanchanaburi Province Squash Club", "Sport promotion"),
         ("June 2012 to now", "Jun 2012 &mdash; Present", "Board of Committee", "Thailand Squash Rackets Association (TSRA)", "Health"),
         ("December 2025", "Dec 2025", "Competition Manager, Squash, 33rd SEA Games Bangkok", "Thailand Squash Rackets Association (TSRA)", "Arts and Culture"),
         ("January 2018 to December 2018", "Jan 2018 &mdash; Dec 2018", "IT Steering Committee Member", "Thammasat University", "Science and Technology"),
@@ -757,7 +758,7 @@ class TestVolunteering(unittest.TestCase):
         order = [self.source.index(f'<section id="{name}"') for name in ("education", "volunteering", "blog")]
         self.assertEqual(order, sorted(order))
 
-    def test_entries_match_the_owner_list_newest_first_by_start(self) -> None:
+    def test_entries_match_the_owner_list(self) -> None:
         self.assertEqual(len(self.entries), len(self.EXPECTED))
         for entry, (label, when, title, org, cause) in zip(self.entries, self.EXPECTED):
             with self.subTest(title=title):
@@ -776,7 +777,9 @@ class TestVolunteering(unittest.TestCase):
                 self.assertGreaterEqual(tags.count("<li>"), 3)
 
     def test_sea_games_details_kept(self) -> None:
-        sea = self.entries[1]
+        matches = [e for e in self.entries if "33rd SEA Games" in e]
+        self.assertEqual(len(matches), 1, "expected exactly one SEA Games entry")
+        sea = matches[0]
         for words in ("Southeast Asian Games", "National Olympic Committee of Thailand (NOCT)", "Technical Delegates", "three squash events", "medal ceremony"):
             with self.subTest(words=words):
                 self.assertIn(words, sea)
