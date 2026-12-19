@@ -777,7 +777,7 @@ class TestVolunteering(unittest.TestCase):
 
     def test_sea_games_details_kept(self) -> None:
         sea = self.entries[1]
-        for words in ("Southeast Asian Games", "Technical Delegates", "three squash events", "medal ceremony"):
+        for words in ("Southeast Asian Games", "National Olympic Committee of Thailand (NOCT)", "Technical Delegates", "three squash events", "medal ceremony"):
             with self.subTest(words=words):
                 self.assertIn(words, sea)
 
