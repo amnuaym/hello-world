@@ -12,14 +12,15 @@ Welcome! This repository holds my personal website: a home page with my portfoli
 1. [What is in this repository](#what-is-in-this-repository)
 2. [How the site is published](#how-the-site-is-published)
 3. [Working on the site](#working-on-the-site)
-4. [Website design notes](#website-design-notes)
+4. [Visitor statistics (Google Analytics)](#visitor-statistics-google-analytics)
+5. [Website design notes](#website-design-notes)
    - [Responsive Web Design (RWD)](#responsive-web-design-rwd)
    - [HTML5 and meaningful structure](#html5-and-meaningful-structure)
    - [Usability](#usability)
    - [Accessibility](#accessibility)
    - [Speed and performance](#speed-and-performance)
-5. [Design checklist before each change](#design-checklist-before-each-change)
-6. [Credits and licenses](#credits-and-licenses)
+6. [Design checklist before each change](#design-checklist-before-each-change)
+7. [Credits and licenses](#credits-and-licenses)
 
 ---
 
@@ -39,6 +40,7 @@ Welcome! This repository holds my personal website: a home page with my portfoli
 | `tools/encrypt-private-images.js`, `tools/image-size.js` | Encrypts pictures for a private post, such as slide images, each with its own key: `node tools/encrypt-private-images.js blog/private/files/file-YYYYMMDD slide-01.jpg slide-02.jpg … > images.json`, then add `alt` text (required) and a `caption` to each printed block and re-encrypt the posts. The page decrypts each picture only when it comes near the screen. |
 | `tools/qr_svg.py` | Makes the QR code image with only the Python standard library. To remake it: `python3 tools/qr_svg.py "https://amnuay.net" images/qr-amnuay-net.svg` |
 | `assets/js/scroll-fade.js`, `assets/js/scroll-fade-page.js` | Scroll fade: each section is fully shown in the middle of the screen and fades as it moves away. Off for visitors who prefer reduced motion. The other files in `assets/js/` belong to the old template and are no longer used. |
+| `assets/js/analytics.js`, `assets/js/analytics-page.js` | Counts section visits with Google Analytics, only after the visitor accepts. See [Visitor statistics](#visitor-statistics-google-analytics). |
 | `images/` | Photos and pictures used on the page. |
 | `00 Backup/` | Older versions of files. Each backup name ends with the date and time it was saved, as `YYYYMMDD.HHMM`. |
 | `tests/` | Automatic checks in plain Python and Node.js, using only their standard libraries (no extra packages). |
@@ -70,6 +72,20 @@ Every push to the `master` branch runs the workflow in `.github/workflows/static
 4. **Changing home page text?** Text that shows in both languages has a `data-i18n="key"` (or `data-i18n-attr="attribute:key"`) in `index.html`. Change the English there and the Thai under the same key in `assets/js/i18n-th.js`. New text needs a new key in both places; the tests fail if a key has no Thai text. The page sets `lang="th"` when Thai is showing, and the blog section keeps `lang="en"`, so screen readers use the right voice ([W3C: declaring language in HTML](https://www.w3.org/International/questions/qa-html-language-declarations), [WCAG 3.1.2 Language of Parts](https://www.w3.org/WAI/WCAG21/Understanding/language-of-parts.html)).
 5. **Check the page** against the [design checklist](#design-checklist-before-each-change) below.
 6. **Open a pull request** to `master`. The site goes live after it is merged.
+
+---
+
+## Visitor statistics (Google Analytics)
+
+The home page and the public blog posts can count visits with Google Analytics 4, measurement ID `G-2N59M8NH6V`.
+
+- **Consent first.** The Google script is not loaded until the visitor selects "Accept". Google calls this basic consent mode: for a visitor who refuses, "no data is transferred to Google at all" ([Google: consent mode overview](https://developers.google.com/tag-platform/security/concepts/consent-mode)). The "Cookie choices" button in the footer changes the choice later.
+- **What is counted.** Each home page section has a `data-track="name"`. When it stays in view for one second, the page sends one `section_view` event with `section_name`, once per page load. A new section needs its own `data-track` name.
+- **What our scripts never send.** Names, email addresses and contact form text. Advertising features are switched off.
+- **Private notes.** `blog/private.html` does not load these scripts. Keep it that way.
+- **Live addresses only.** Visits count only on the addresses in `LIVE_HOSTS` (`assets/js/analytics.js`). Previews and local copies show the message but send nothing.
+- **Seeing the sections in reports.** In Google Analytics, create an event-scoped custom dimension for the event parameter `section_name` ([Google: create event-scoped custom dimensions](https://support.google.com/analytics/answer/14239696?hl=en)).
+- **No Google Tag Manager.** The site loads the Google tag directly. Adding a Tag Manager container that also sends to this ID could count visits twice.
 
 ---
 
@@ -192,7 +208,7 @@ Use this list before opening a pull request:
 
 - **Design:** custom design in `assets/css/site.css` (2026). The earlier "Prologue" template by [HTML5 UP](https://html5up.net) is still in the repository under the Creative Commons Attribution 3.0 license (see `LICENSE.txt` and `README.txt`), but the pages no longer use it.
 - **Icons:** social icons from [Font Awesome Free](https://fontawesome.com/license/free) 6.5.0 (Creative Commons Attribution 4.0), copied into the page as inline SVG (Scalable Vector Graphics).
-- **Scripts:** the pages use only the site's own scripts. jQuery, Scrollex and Responsive Tools from the old template are still in `assets/js/` but not loaded.
+- **Scripts:** the pages use only the site's own scripts, plus the Google Analytics script for visitors who accept it. jQuery, Scrollex and Responsive Tools from the old template are still in `assets/js/` but not loaded.
 - **Repository license:** GNU General Public License version 3 (see `LICENSE`).
 
 Thanks for visiting. Enjoy!

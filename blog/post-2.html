@@ -15,10 +15,25 @@
 	<meta property="og:image" content="https://amnuaym.github.io/hello-world/images/og-card.jpg" />
 	<meta property="og:image:alt" content="Amnuay Mekchompu, Technology and Transformation Leader" />
 	<meta name="twitter:card" content="summary_large_image" />
-	<link rel="stylesheet" href="../assets/css/site.css?v=20261218" />
+	<link rel="stylesheet" href="../assets/css/site.css?v=20261222.2" />
 </head>
 <body>
 	<a class="skip-link" href="#main">Skip to content</a>
+
+	<!-- Asks before Google Analytics is loaded. analytics-page.js shows it; without JavaScript nothing is counted. -->
+	<section id="consent" class="consent" aria-labelledby="consent-title" tabindex="-1" hidden>
+		<div class="wrap">
+			<div class="consent-text">
+				<p id="consent-title" class="consent-title">May I count your visit?</p>
+				<p>If you accept, Google Analytics uses cookies to count visits and show which sections people read. If you refuse, nothing is sent to Google. You can change your choice at the bottom of the page.</p>
+				<p><a href="https://policies.google.com/technologies/partner-sites">How Google uses this data</a></p>
+			</div>
+			<div class="consent-actions">
+				<button type="button" class="button ghost" data-consent="refused">Refuse</button>
+				<button type="button" class="button ghost" data-consent="accepted">Accept</button>
+			</div>
+		</div>
+	</section>
 
 	<header class="site-header">
 		<div class="wrap">
@@ -138,8 +153,12 @@
 	<footer class="site-footer">
 		<div class="wrap">
 			<p>&copy; 2026 Amnuay Mekchompu. All rights reserved.</p>
+			<p><button type="button" id="consent-open" class="link-button" hidden>Cookie choices</button></p>
 			<p><a href="../index.html#contact">Contact me</a></p>
 		</div>
 	</footer>
+
+	<script src="../assets/js/analytics.js"></script>
+	<script src="../assets/js/analytics-page.js"></script>
 </body>
 </html>

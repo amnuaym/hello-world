@@ -1,5 +1,15 @@
 # Release Notes
 
+## Version 1.8.0 (2026-12-22)
+
+### Summary
+Google Analytics can now show which sections visitors read, after they agree.
+
+### Changes
+- **Consent message** (English and Thai) with equal "Refuse" and "Accept" buttons. Nothing is loaded from Google before "Accept". "Cookie choices" in the footer changes the choice; refusing later also deletes the Google Analytics cookies.
+- **Section visits**: one `section_view` event for each home page section that stays in view for one second. Public blog posts count page views. The private notes page is not tracked.
+- **Tests**: the counting rules, the consent message on every public page, and that the private notes page has no tracking.
+
 ## Version 1.7.2 (2026-12-18)
 
 ### Changes
