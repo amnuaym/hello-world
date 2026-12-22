@@ -205,28 +205,106 @@
 		throw new Error(`unknown block type: ${block.type}`);
 	}
 
-	/** Download one attachment: fetch the encrypted file, open it with its key, save it. */
-	async function downloadAttachment(attachment, button, statusLine) {
+	/** Save bytes as a file through a temporary link. */
+	function saveFile(bytes, attachment) {
+		const url = URL.createObjectURL(new Blob([bytes], { type: attachment.mediaType }));
+		const link = document.createElement("a");
+		link.href = url;
+		link.download = attachment.fileName;
+		document.body.append(link);
+		link.click();
+		link.remove();
+		// Give the browser time to start saving before the temporary link is freed.
+		setTimeout(() => URL.revokeObjectURL(url), 60000);
+	}
+
+	/** Fetch a locked file (opened with its own password, not a key from the posts). */
+	async function loadLockedFile(filePath, password) {
+		const response = await fetch(`private/${filePath}`, { cache: "no-store" });
+		if (!response.ok) {
+			throw new Error(`could not download ${filePath} (HTTP ${response.status})`);
+		}
+		return window.PrivateVault.decryptFileWithPassword(await response.json(), password, window.crypto.subtle);
+	}
+
+	/**
+	 * Download one attachment. For a locked file, the typed password opens it;
+	 * otherwise the key kept in the post does.
+	 * @param {object} attachment from the post.
+	 * @param {HTMLButtonElement} button disabled while working.
+	 * @param {HTMLElement} statusLine a polite live region for progress and errors.
+	 * @param {HTMLInputElement|null} passwordInput the file password field, or null when not locked.
+	 */
+	async function downloadAttachment(attachment, button, statusLine, passwordInput) {
+		const setStatus = (text, isError) => {
+			statusLine.textContent = text;
+			statusLine.className = `form-status ${isError ? "is-error" : "is-ok"}`;
+		};
+		if (passwordInput) {
+			if (passwordInput.value === "") {
+				setStatus("Please type the password for this file.", true);
+				passwordInput.setAttribute("aria-invalid", "true");
+				passwordInput.focus();
+				return;
+			}
+			passwordInput.setAttribute("aria-invalid", "false");
+		}
 		button.disabled = true;
-		statusLine.textContent = "Preparing the download…";
+		setStatus("Preparing the download…", false);
 		try {
-			const bytes = await loadEncryptedFile(attachment.path, attachment.key);
-			const url = URL.createObjectURL(new Blob([bytes], { type: attachment.mediaType }));
-			const link = document.createElement("a");
-			link.href = url;
-			link.download = attachment.fileName;
-			document.body.append(link);
-			link.click();
-			link.remove();
-			// Give the browser time to start saving before the temporary link is freed.
-			setTimeout(() => URL.revokeObjectURL(url), 60000);
-			statusLine.textContent = `Downloaded ${attachment.fileName}.`;
+			const bytes = passwordInput
+				? await loadLockedFile(attachment.path, String(passwordInput.value))
+				: await loadEncryptedFile(attachment.path, attachment.key);
+			saveFile(bytes, attachment);
+			if (passwordInput) {
+				passwordInput.value = ""; // The password is not kept.
+			}
+			setStatus(`Downloaded ${attachment.fileName}.`, false);
 		} catch (error) {
-			statusLine.textContent = "Sorry, the file could not be downloaded. Please try again later.";
+			if (passwordInput && error instanceof window.PrivateVault.WrongPasswordError) {
+				setStatus("That password is not right. Please try again.", true);
+				passwordInput.setAttribute("aria-invalid", "true");
+				passwordInput.select();
+				return;
+			}
+			setStatus("Sorry, the file could not be downloaded. Please try again later.", true);
 			throw error; // Keep the real error visible in the browser console.
 		} finally {
 			button.disabled = false;
 		}
+	}
+
+	let fieldCount = 0;
+
+	/** A labelled password field and button for a file locked with its own password. */
+	function renderLockedAttachment(attachment, item, details, statusLine) {
+		fieldCount += 1;
+		const fieldId = `file-password-${fieldCount}`;
+		const statusId = `file-status-${fieldCount}`;
+		statusLine.id = statusId;
+		const form = document.createElement("form");
+		form.className = "form unlock-form file-unlock";
+		form.noValidate = true;
+		form.append(textElement("p", "This file has its own password."));
+		const field = document.createElement("div");
+		field.className = "field";
+		const label = textElement("label", "File password");
+		label.htmlFor = fieldId;
+		const input = document.createElement("input");
+		input.id = fieldId;
+		input.type = "password";
+		input.autocomplete = "off";
+		input.required = true;
+		input.setAttribute("aria-describedby", statusId);
+		field.append(label, input);
+		const button = textElement("button", `Download ${attachment.label}`, "button");
+		button.type = "submit";
+		form.append(field, button, statusLine);
+		form.addEventListener("submit", (event) => {
+			event.preventDefault();
+			downloadAttachment(attachment, button, statusLine, input).catch((error) => console.error(error));
+		});
+		item.append(details, form);
 	}
 
 	function renderAttachments(attachments) {
@@ -236,16 +314,20 @@
 		const list = document.createElement("ul");
 		for (const attachment of attachments) {
 			const item = document.createElement("li");
-			const button = textElement("button", `Download ${attachment.label}`, "button");
-			button.type = "button";
 			const details = textElement("p", `${attachment.fileName} · ${displaySize(attachment.bytes)}`, "meta");
 			const statusLine = textElement("p", "", "form-status is-ok");
 			statusLine.setAttribute("role", "status");
 			statusLine.setAttribute("aria-live", "polite");
-			button.addEventListener("click", () => {
-				downloadAttachment(attachment, button, statusLine).catch((error) => console.error(error));
-			});
-			item.append(button, details, statusLine);
+			if (attachment.locked) {
+				renderLockedAttachment(attachment, item, details, statusLine);
+			} else {
+				const button = textElement("button", `Download ${attachment.label}`, "button");
+				button.type = "button";
+				button.addEventListener("click", () => {
+					downloadAttachment(attachment, button, statusLine, null).catch((error) => console.error(error));
+				});
+				item.append(button, details, statusLine);
+			}
 			list.append(item);
 		}
 		section.append(list);

@@ -348,9 +348,14 @@ test("published attachment files are valid encrypted files with neutral names an
 		assert.match(name, /^file-\d{8}-\d+\.enc\.json$/, "file names must not reveal the topic");
 		const file = JSON.parse(fs.readFileSync(path.join(folder, name), "utf8"));
 		// Only the encrypted-file fields: no key, file name, title or other plain text sits next to the data.
-		assert.deepEqual(Object.keys(file).sort(), ["cipher", "data", "format", "version"], name);
+		// A file locked with its own password also has "kdf" (salt and iteration count, no secret).
+		const locked = file.format === vault.LOCKED_FILE_FORMAT;
+		assert.deepEqual(Object.keys(file).sort(), locked ? ["cipher", "data", "format", "kdf", "version"] : ["cipher", "data", "format", "version"], name);
 		assert.deepEqual(Object.keys(file.cipher).sort(), ["iv", "name"], name);
-		const parts = vault.parseFileVault(file);
+		const parts = locked ? vault.parseLockedFile(file) : vault.parseFileVault(file);
+		if (locked) {
+			assert.equal(parts.iterations, 600000, `${name} must use the full 600,000 iterations`);
+		}
 		// The data must not be a plain file: no ZIP/PowerPoint ("PK"), JPEG (FF D8 FF) or PNG (89 50 4E 47) start.
 		// (Text searches on the Base64 are not used: random Base64 of megabytes can contain any short word.)
 		const head = [...parts.data.subarray(0, 4)];
@@ -408,4 +413,78 @@ test("validatePayload refuses broken pictures and nested or empty sections", () 
 		assert.throws(() => vault.validatePayload(withBlock(block)), errorType, JSON.stringify(block).slice(0, 90));
 	}
 	assert.deepEqual([...vault.IMAGE_MEDIA_TYPES], ["image/jpeg", "image/png", "image/webp"]);
+});
+
+/* ---------- files locked with their own password ---------- */
+
+const FILE_PASSWORD = "second-password-1";
+
+test("a locked file opens only with its own password, byte for byte", async () => {
+	const bytes = Uint8Array.from({ length: 5000 }, (_, i) => (i * 7) % 256);
+	const sealed = await vault.encryptFileWithPassword(bytes, FILE_PASSWORD, FAST);
+	assert.deepEqual(await vault.decryptFileWithPassword(sealed, FILE_PASSWORD, subtle), bytes);
+	for (const guess of [PASSWORD, "second-password-2", "second-password-1 "]) {
+		await assert.rejects(vault.decryptFileWithPassword(sealed, guess, subtle), vault.WrongPasswordError);
+	}
+	await assert.rejects(vault.decryptFileWithPassword(sealed, "", subtle), TypeError);
+	assert.ok(!JSON.stringify(sealed).includes(FILE_PASSWORD));
+});
+
+test("a locked file uses 600,000 iterations by default and a fresh salt each time", async () => {
+	const one = await vault.encryptFileWithPassword(new Uint8Array([1]), FILE_PASSWORD, { subtle, randomBytes });
+	const two = await vault.encryptFileWithPassword(new Uint8Array([1]), FILE_PASSWORD, FAST);
+	assert.equal(one.kdf.iterations, 600000);
+	assert.notEqual(one.kdf.salt, two.kdf.salt);
+	assert.equal(one.format, vault.LOCKED_FILE_FORMAT);
+});
+
+test("a changed byte in a locked file is detected", async () => {
+	const sealed = await vault.encryptFileWithPassword(new Uint8Array([9, 8, 7]), FILE_PASSWORD, FAST);
+	const data = vault.base64ToBytes(sealed.data);
+	data[1] ^= 0x01;
+	await assert.rejects(vault.decryptFileWithPassword({ ...sealed, data: vault.bytesToBase64(data) }, FILE_PASSWORD, subtle), vault.WrongPasswordError);
+});
+
+test("encryptFileWithPassword refuses bad inputs", async () => {
+	await assert.rejects(vault.encryptFileWithPassword(new Uint8Array(0), FILE_PASSWORD, FAST), RangeError);
+	await assert.rejects(vault.encryptFileWithPassword(new Uint8Array(vault.MAX_FILE_BYTES + 1), FILE_PASSWORD, FAST), RangeError);
+	await assert.rejects(vault.encryptFileWithPassword([1], FILE_PASSWORD, FAST), TypeError);
+	await assert.rejects(vault.encryptFileWithPassword(new Uint8Array(1), "short", FAST), RangeError);
+	await assert.rejects(vault.encryptFileWithPassword(new Uint8Array(1), 12345678, FAST), RangeError);
+	await assert.rejects(vault.encryptFileWithPassword(new Uint8Array(1), FILE_PASSWORD, null), TypeError);
+	await assert.rejects(vault.encryptFileWithPassword(new Uint8Array(1), FILE_PASSWORD, { ...FAST, iterations: 99999 }), RangeError);
+	await assert.rejects(vault.encryptFileWithPassword(new Uint8Array(1), FILE_PASSWORD, { ...FAST, randomBytes: () => new Uint8Array(2) }), TypeError);
+});
+
+test("parseLockedFile refuses key-only files and broken fields; the two file kinds are not mixed up", async () => {
+	const locked = JSON.parse(JSON.stringify(await vault.encryptFileWithPassword(new Uint8Array([1, 2]), FILE_PASSWORD, FAST)));
+	const keyed = (await vault.encryptFile(new Uint8Array([1, 2]), FILE_TOOLS)).sealed;
+	assert.throws(() => vault.parseLockedFile(keyed), RangeError);
+	assert.throws(() => vault.parseFileVault(locked), RangeError);
+	const cases = [
+		[null, TypeError],
+		[{ ...locked, version: 2 }, RangeError],
+		[{ ...locked, kdf: null }, TypeError],
+		[{ ...locked, kdf: { ...locked.kdf, iterations: 1000 } }, RangeError],
+		[{ ...locked, kdf: { ...locked.kdf, hash: "SHA-1" } }, RangeError],
+		[{ ...locked, kdf: { ...locked.kdf, salt: vault.bytesToBase64(new Uint8Array(4)) } }, RangeError],
+		[{ ...locked, cipher: { ...locked.cipher, name: "AES-CBC" } }, RangeError],
+		[{ ...locked, data: vault.bytesToBase64(new Uint8Array(10)) }, RangeError]
+	];
+	for (const [file, errorType] of cases) {
+		assert.throws(() => vault.parseLockedFile(file), errorType);
+	}
+});
+
+test("a locked attachment has no key, and must not have one", () => {
+	const { key, ...noKey } = attachment;
+	const withAttachment = (item) => ({ posts: [{ title: "T", date: "2026-12-22", paragraphs: ["p"], attachments: [item] }] });
+	const result = vault.validatePayload(withAttachment({ ...noKey, locked: true })).posts[0].attachments[0];
+	assert.equal(key, KEY);
+	assert.deepEqual(Object.keys(result), ["label", "path", "fileName", "mediaType", "bytes", "locked"]);
+	assert.equal(result.locked, true);
+	assert.throws(() => vault.validatePayload(withAttachment({ ...attachment, locked: true })), RangeError);
+	assert.throws(() => vault.validatePayload(withAttachment({ ...noKey, locked: "yes" })), TypeError);
+	assert.throws(() => vault.validatePayload(withAttachment({ ...noKey, locked: false })), TypeError);
+	assert.throws(() => vault.validatePayload(withAttachment(noKey)), TypeError);
 });
