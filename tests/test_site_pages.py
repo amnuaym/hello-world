@@ -248,10 +248,11 @@ class TestHomePage(unittest.TestCase):
         self.assertRegex(forms[0].get("data-recipient") or "", r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
         scripts = [s.get("src") for s in self.page.find("script")]
         self.assertEqual(scripts, [
-            "assets/js/i18n.js", "assets/js/i18n-th.js", "assets/js/i18n-page.js",
+            "assets/js/i18n.js", "assets/js/i18n-th.js?v=20261222.2", "assets/js/i18n-page.js",
             "assets/js/contact.js", "assets/js/site.js",
             "assets/js/scroll-fade.js", "assets/js/scroll-fade-page.js",
             "assets/js/zoom-dialog.js",
+            "assets/js/analytics.js", "assets/js/analytics-page.js",
         ])
 
     def test_portrait_opens_the_full_photo(self) -> None:
@@ -359,6 +360,58 @@ class TestPrivateBlogPage(unittest.TestCase):
         self.assertTrue((REPO_ROOT / "blog" / "private" / "posts.enc.json").is_file())
         plain_text_copies = [p for p in REPO_ROOT.rglob("posts.json") if ".git" not in p.parts]
         self.assertEqual(plain_text_copies, [], "plain-text private posts must stay out of the public repository")
+
+
+class TestAnalyticsConsent(unittest.TestCase):
+    """The consent message for Google Analytics, and the page that must never have it."""
+
+    @staticmethod
+    def consent_block(path: Path) -> str:
+        """Return the consent message's HTML without the language-switch attributes."""
+        source = without_i18n_keys(path.read_text(encoding="utf-8"))
+        begin = source.index('<section id="consent"')
+        return source[begin:source.index("</section>", begin)]
+
+    def test_every_public_page_asks_with_the_same_words(self) -> None:
+        blocks = {self.consent_block(path) for path in PAGES}
+        self.assertEqual(len(blocks), 1)
+
+    def test_message_and_footer_button_are_hidden_until_javascript_runs(self) -> None:
+        for path in PAGES:
+            page = parse_page(path)
+            for element_id in ("consent", "consent-open"):
+                with self.subTest(page=path.name, id=element_id):
+                    matches = [t for t in page.tags if t.get("id") == element_id]
+                    self.assertEqual(len(matches), 1)
+                    self.assertIsNotNone(matches[0].get("hidden"))
+
+    def test_refuse_is_as_easy_as_accept(self) -> None:
+        for path in PAGES:
+            buttons = [t for t in parse_page(path).find("button") if t.get("data-consent")]
+            with self.subTest(page=path.name):
+                self.assertEqual([b.get("data-consent") for b in buttons], ["refused", "accepted"])
+                self.assertEqual(buttons[0].get("class"), buttons[1].get("class"))
+
+    def test_message_links_to_how_google_uses_the_data(self) -> None:
+        for path in PAGES:
+            with self.subTest(page=path.name):
+                self.assertIn("https://policies.google.com/technologies/partner-sites", self.consent_block(path))
+
+    def test_blog_posts_load_the_scripts_in_order(self) -> None:
+        for path in PAGES[1:]:
+            with self.subTest(page=path.name):
+                scripts = [s.get("src") for s in parse_page(path).find("script")]
+                self.assertEqual(scripts, ["../assets/js/analytics.js", "../assets/js/analytics-page.js"])
+
+    def test_private_notes_page_is_never_tracked(self) -> None:
+        source = (REPO_ROOT / "blog" / "private.html").read_text(encoding="utf-8")
+        for word in ("analytics", "consent", "data-track", "gtag"):
+            with self.subTest(word=word):
+                self.assertNotIn(word, source.lower())
+
+    def test_consent_block_lookup_fails_on_a_page_without_it(self) -> None:
+        with self.assertRaises(ValueError):
+            self.consent_block(REPO_ROOT / "blog" / "private.html")
 
 
 class TestHelpers(unittest.TestCase):

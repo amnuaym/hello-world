@@ -20,10 +20,25 @@
 	<meta property="og:image:alt" content="Amnuay Mekchompu, Technology and Transformation Leader" />
 	<meta name="twitter:card" content="summary_large_image" />
 
-	<link rel="stylesheet" href="assets/css/site.css?v=20261218" />
+	<link rel="stylesheet" href="assets/css/site.css?v=20261222.2" />
 </head>
 <body>
 	<a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
+
+	<!-- Asks before Google Analytics is loaded. analytics-page.js shows it; without JavaScript nothing is counted. -->
+	<section id="consent" class="consent" aria-labelledby="consent-title" tabindex="-1" hidden>
+		<div class="wrap">
+			<div class="consent-text">
+				<p id="consent-title" class="consent-title" data-i18n="consent.title">May I count your visit?</p>
+				<p data-i18n="consent.text">If you accept, Google Analytics uses cookies to count visits and show which sections people read. If you refuse, nothing is sent to Google. You can change your choice at the bottom of the page.</p>
+				<p><a href="https://policies.google.com/technologies/partner-sites" data-i18n="consent.more">How Google uses this data</a></p>
+			</div>
+			<div class="consent-actions">
+				<button type="button" class="button ghost" data-consent="refused" data-i18n="consent.refuse">Refuse</button>
+				<button type="button" class="button ghost" data-consent="accepted" data-i18n="consent.accept">Accept</button>
+			</div>
+		</div>
+	</section>
 
 	<header class="site-header">
 		<div class="wrap">
@@ -49,7 +64,7 @@
 	<main id="main">
 
 		<!-- Intro -->
-		<section id="top" class="hero" aria-labelledby="hero-title">
+		<section id="top" class="hero" aria-labelledby="hero-title" data-track="intro">
 			<div class="wrap hero-grid">
 				<div>
 					<p class="eyebrow"><span data-i18n="hero.eyebrow">Technology and transformation leader &middot; Bangkok, Thailand, </span><abbr title="Southeast Asia" data-i18n-attr="title:hero.sea">SEA</abbr></p>
@@ -89,7 +104,7 @@
 		</section>
 
 		<!-- Signature: career path -->
-		<section class="career" aria-labelledby="career-title">
+		<section class="career" aria-labelledby="career-title" data-track="career-path">
 			<div class="wrap">
 				<h2 id="career-title" class="eyebrow" data-i18n="career.title">My path so far</h2>
 				<!-- Newest first, like the Work Experience timeline (owner's request 2026-12-17). -->
@@ -104,7 +119,7 @@
 		</section>
 
 		<!-- Portfolio -->
-		<section id="portfolio" class="section" aria-labelledby="portfolio-title">
+		<section id="portfolio" class="section" aria-labelledby="portfolio-title" data-track="portfolio">
 			<div class="wrap">
 				<div class="section-head">
 					<p class="eyebrow" data-i18n="portfolio.eyebrow">Portfolio</p>
@@ -163,7 +178,7 @@
 		</section>
 
 		<!-- Work experience (from CV dated June 2026) -->
-		<section id="experience" class="section tinted" aria-labelledby="experience-title">
+		<section id="experience" class="section tinted" aria-labelledby="experience-title" data-track="experience">
 			<div class="wrap">
 				<div class="section-head">
 					<p class="eyebrow" data-i18n="experience.eyebrow">Work experience</p>
@@ -297,7 +312,7 @@
 		</section>
 
 		<!-- Education (from CV dated June 2026) -->
-		<section id="education" class="section" aria-labelledby="education-title">
+		<section id="education" class="section" aria-labelledby="education-title" data-track="education">
 			<div class="wrap">
 				<div class="section-head">
 					<p class="eyebrow" data-i18n="education.eyebrow">Education</p>
@@ -338,7 +353,7 @@
 		</section>
 
 		<!-- Volunteering -->
-		<section id="volunteering" class="section tinted" aria-labelledby="volunteering-title">
+		<section id="volunteering" class="section tinted" aria-labelledby="volunteering-title" data-track="volunteering">
 			<div class="wrap">
 				<div class="section-head">
 					<p class="eyebrow" data-i18n="volunteering.eyebrow">Volunteering</p>
@@ -388,7 +403,7 @@
 		</section>
 
 		<!-- Blog -->
-		<section id="blog" class="section" lang="en" aria-labelledby="blog-title">
+		<section id="blog" class="section" lang="en" aria-labelledby="blog-title" data-track="blog">
 			<div class="wrap">
 				<div class="section-head">
 					<p class="eyebrow">Blog</p>
@@ -424,7 +439,7 @@
 		</section>
 
 		<!-- About -->
-		<section id="about" class="section tinted" aria-labelledby="about-title">
+		<section id="about" class="section tinted" aria-labelledby="about-title" data-track="about">
 			<div class="wrap about-grid">
 				<div class="prose">
 					<p class="eyebrow" data-i18n="about.eyebrow">About me</p>
@@ -450,7 +465,7 @@
 		</section>
 
 		<!-- Contact -->
-		<section id="contact" class="section" aria-labelledby="contact-title">
+		<section id="contact" class="section" aria-labelledby="contact-title" data-track="contact">
 			<div class="wrap contact-grid">
 				<div>
 					<p class="eyebrow" data-i18n="contact.eyebrow">Contact</p>
@@ -541,17 +556,20 @@
 	<footer class="site-footer">
 		<div class="wrap">
 			<p data-i18n="footer.rights">&copy; 2026 Amnuay Mekchompu. All rights reserved.</p>
+			<p><button type="button" id="consent-open" class="link-button" data-i18n="consent.open" hidden>Cookie choices</button></p>
 			<p><a href="#top" data-i18n="footer.top">Back to top</a></p>
 		</div>
 	</footer>
 
 	<script src="assets/js/i18n.js"></script>
-	<script src="assets/js/i18n-th.js"></script>
+	<script src="assets/js/i18n-th.js?v=20261222.2"></script>
 	<script src="assets/js/i18n-page.js"></script>
 	<script src="assets/js/contact.js"></script>
 	<script src="assets/js/site.js"></script>
 	<script src="assets/js/scroll-fade.js"></script>
 	<script src="assets/js/scroll-fade-page.js"></script>
 	<script src="assets/js/zoom-dialog.js"></script>
+	<script src="assets/js/analytics.js"></script>
+	<script src="assets/js/analytics-page.js"></script>
 </body>
 </html>

@@ -217,6 +217,14 @@
 	"voltag.it-governance": "การกำกับดูแลด้านไอที",
 	"voltag.higher-education": "การศึกษาระดับอุดมศึกษา",
 
+	// Consent message (Google Analytics)
+	"consent.title": "ขออนุญาตนับการเข้าชม",
+	"consent.text": "หากยอมรับ Google Analytics จะใช้คุกกี้เพื่อนับจำนวนการเข้าชมและดูว่ามีผู้อ่านส่วนใดบ้าง หากปฏิเสธ จะไม่มีการส่งข้อมูลใดไปยัง Google เปลี่ยนตัวเลือกได้ทุกเมื่อที่ด้านล่างของหน้า",
+	"consent.more": "Google ใช้ข้อมูลนี้อย่างไร",
+	"consent.refuse": "ปฏิเสธ",
+	"consent.accept": "ยอมรับ",
+	"consent.open": "ตัวเลือกคุกกี้",
+
 	// Footer
 	"footer.rights": "© 2026 Amnuay Mekchompu สงวนลิขสิทธิ์",
 	"footer.top": "กลับขึ้นด้านบน"
