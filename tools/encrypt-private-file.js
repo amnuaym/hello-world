@@ -5,6 +5,11 @@
  *
  * Usage:
  *   node tools/encrypt-private-file.js SOURCE-FILE blog/private/files/NAME.enc.json "Label" > attachment.json
+ *   node tools/encrypt-private-file.js --locked SOURCE-FILE blog/private/files/NAME.enc.json "Label" < password.txt > attachment.json
+ *
+ * With --locked, the file is encrypted with its own password (first line of standard
+ * input) instead of a random key, and the printed entry holds "locked": true and NO key:
+ * visitors must type that second password to download it, even after unlocking the posts.
  *
  * The file gets its own new random key. The tool writes the encrypted file, and
  * prints to standard output the attachment entry, KEY INCLUDED, to paste into the
@@ -45,11 +50,25 @@ function servedPath(outputPath, privateDir) {
 	return relative;
 }
 
-async function main(argv) {
-	if (argv.length !== 5) {
-		throw new Error('usage: node tools/encrypt-private-file.js SOURCE-FILE blog/private/files/NAME.enc.json "Label"');
+/** Read the first line of standard input (the file's own password). */
+function readPasswordFromStdin() {
+	if (process.stdin.isTTY) {
+		throw new Error("with --locked, pipe the file's password in on standard input, for example: < password.txt");
 	}
-	const [, , sourcePath, outputPath, label] = argv;
+	const firstLine = fs.readFileSync(0, "utf8").split(/\r?\n/, 1)[0];
+	if (firstLine === undefined || firstLine === "") {
+		throw new Error("no password was given on standard input");
+	}
+	return firstLine;
+}
+
+async function main(argv) {
+	const locked = argv[2] === "--locked";
+	const args = locked ? [argv[0], argv[1], ...argv.slice(3)] : argv;
+	if (args.length !== 5) {
+		throw new Error('usage: node tools/encrypt-private-file.js [--locked] SOURCE-FILE blog/private/files/NAME.enc.json "Label"');
+	}
+	const [, , sourcePath, outputPath, label] = args;
 	const repoRoot = path.resolve(__dirname, "..");
 	if (path.resolve(sourcePath).startsWith(repoRoot + path.sep)) {
 		throw new Error("keep the original file outside the repository; it is public");
@@ -60,12 +79,22 @@ async function main(argv) {
 		throw new Error(`unknown file type "${extension}"; known: ${Object.keys(MEDIA_TYPES).join(" ")}`);
 	}
 	const bytes = new Uint8Array(fs.readFileSync(sourcePath));
-	const { sealed, key } = await vault.encryptFile(bytes, {
+	const tools = {
 		subtle: webcrypto.subtle,
 		randomBytes: (count) => webcrypto.getRandomValues(new Uint8Array(count))
-	});
+	};
+	let sealed;
+	let key;
+	let reopened;
+	if (locked) {
+		const password = readPasswordFromStdin();
+		sealed = await vault.encryptFileWithPassword(bytes, password, tools);
+		reopened = await vault.decryptFileWithPassword(sealed, password, webcrypto.subtle);
+	} else {
+		({ sealed, key } = await vault.encryptFile(bytes, tools));
+		reopened = await vault.decryptFile(sealed, key, webcrypto.subtle);
+	}
 	// Prove the file opens again, byte for byte, before writing it.
-	const reopened = await vault.decryptFile(sealed, key, webcrypto.subtle);
 	if (Buffer.compare(Buffer.from(reopened), Buffer.from(bytes)) !== 0) {
 		throw new Error("the encrypted file did not open back to the same bytes");
 	}
@@ -75,14 +104,16 @@ async function main(argv) {
 		fileName: path.basename(sourcePath),
 		mediaType,
 		bytes: bytes.length,
-		key
+		...(locked ? { locked: true } : { key })
 	};
 	// Check the entry with the same rules the page uses, so a bad name fails here, not in the browser.
 	vault.validatePayload({ posts: [{ title: "check", date: "2026-01-01", paragraphs: ["check"], attachments: [attachment] }] });
 	fs.mkdirSync(path.dirname(path.resolve(outputPath)), { recursive: true });
 	fs.writeFileSync(outputPath, JSON.stringify(sealed) + "\n", "utf8");
 	process.stdout.write(JSON.stringify(attachment, null, "\t") + "\n");
-	console.error(`wrote ${outputPath} (${bytes.length} bytes encrypted); the key is in the printed entry only`);
+	console.error(locked
+		? `wrote ${outputPath} (${bytes.length} bytes, locked with its own password; no key printed)`
+		: `wrote ${outputPath} (${bytes.length} bytes encrypted); the key is in the printed entry only`);
 }
 
 main(process.argv).catch((error) => {

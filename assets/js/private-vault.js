@@ -14,6 +14,10 @@
  *   - cipher: AES-GCM with a 256-bit key and a random 12-byte IV (initialization
  *     vector). GCM also detects a wrong password or any change to the file.
  *
+ * An attachment can instead be "locked": encrypted with a key made from a second
+ * password (PBKDF2, as for the posts). Its key is then NOT in the posts, so the
+ * page password alone cannot open it; the visitor types the second password to download.
+ *
  * Attachments (for example a slide deck to download) are stored as separate
  * encrypted files. Each file has its own random 256-bit AES-GCM key, and that key
  * is kept only inside the password-encrypted posts. So the file can be opened
@@ -38,6 +42,9 @@
 	const FORMAT_VERSION = 1;
 	const FILE_FORMAT = "amnuay-private-file";
 	const FILE_FORMAT_VERSION = 1;
+	/** A file locked with its own password (not with a key kept in the posts). */
+	const LOCKED_FILE_FORMAT = "amnuay-private-locked-file";
+	const LOCKED_FILE_FORMAT_VERSION = 1;
 	const FILE_KEY_BYTES = 32;
 	const MAX_FILE_BYTES = 25 * 1024 * 1024;
 	const DEFAULT_ITERATIONS = 600000;
@@ -276,11 +283,22 @@
 		if (!Number.isInteger(attachment.bytes) || attachment.bytes < 1 || attachment.bytes > MAX_FILE_BYTES) {
 			throw new RangeError(`${name}.bytes must be a whole number from 1 to ${MAX_FILE_BYTES}`);
 		}
-		requireFileKey(attachment.key, `${name}.key`);
-		return Object.freeze({
+		const common = {
 			label: attachment.label, path: attachment.path, fileName: attachment.fileName,
-			mediaType: attachment.mediaType, bytes: attachment.bytes, key: attachment.key
-		});
+			mediaType: attachment.mediaType, bytes: attachment.bytes
+		};
+		// Exactly one way to open the file: a key kept here, or a second password the visitor types.
+		if (attachment.locked !== undefined) {
+			if (attachment.locked !== true) {
+				throw new TypeError(`${name}.locked must be true when present`);
+			}
+			if (attachment.key !== undefined) {
+				throw new RangeError(`${name} must not hold a key when it is locked with its own password`);
+			}
+			return Object.freeze({ ...common, locked: true });
+		}
+		requireFileKey(attachment.key, `${name}.key`);
+		return Object.freeze({ ...common, key: attachment.key });
 	}
 
 	/**
@@ -345,29 +363,34 @@
 		if (vault.format !== FORMAT || vault.version !== FORMAT_VERSION) {
 			throw new RangeError(`vault must be format "${FORMAT}" version ${FORMAT_VERSION}`);
 		}
-		requireObject(vault.kdf, "vault.kdf");
-		requireObject(vault.cipher, "vault.cipher");
-		if (vault.kdf.name !== "PBKDF2" || vault.kdf.hash !== "SHA-256") {
-			throw new RangeError("vault.kdf must be PBKDF2 with SHA-256");
+		return parsePasswordSealed(vault, "vault");
+	}
+
+	/** Check the kdf, cipher and data fields shared by every password-encrypted file. */
+	function parsePasswordSealed(sealed, name) {
+		requireObject(sealed.kdf, `${name}.kdf`);
+		requireObject(sealed.cipher, `${name}.cipher`);
+		if (sealed.kdf.name !== "PBKDF2" || sealed.kdf.hash !== "SHA-256") {
+			throw new RangeError(`${name}.kdf must be PBKDF2 with SHA-256`);
 		}
-		const iterations = vault.kdf.iterations;
+		const iterations = sealed.kdf.iterations;
 		if (!Number.isInteger(iterations) || iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS) {
-			throw new RangeError(`vault.kdf.iterations must be a whole number from ${MIN_ITERATIONS} to ${MAX_ITERATIONS}`);
+			throw new RangeError(`${name}.kdf.iterations must be a whole number from ${MIN_ITERATIONS} to ${MAX_ITERATIONS}`);
 		}
-		if (vault.cipher.name !== "AES-GCM") {
-			throw new RangeError("vault.cipher must be AES-GCM");
+		if (sealed.cipher.name !== "AES-GCM") {
+			throw new RangeError(`${name}.cipher must be AES-GCM`);
 		}
-		const salt = base64ToBytes(vault.kdf.salt);
-		const iv = base64ToBytes(vault.cipher.iv);
-		const data = base64ToBytes(vault.data);
+		const salt = base64ToBytes(sealed.kdf.salt);
+		const iv = base64ToBytes(sealed.cipher.iv);
+		const data = base64ToBytes(sealed.data);
 		if (salt.length !== SALT_BYTES) {
-			throw new RangeError(`vault.kdf.salt must be ${SALT_BYTES} bytes`);
+			throw new RangeError(`${name}.kdf.salt must be ${SALT_BYTES} bytes`);
 		}
 		if (iv.length !== IV_BYTES) {
-			throw new RangeError(`vault.cipher.iv must be ${IV_BYTES} bytes`);
+			throw new RangeError(`${name}.cipher.iv must be ${IV_BYTES} bytes`);
 		}
 		if (data.length <= 16) {
-			throw new RangeError("vault.data is too short to hold any content");
+			throw new RangeError(`${name}.data is too short to hold any content`);
 		}
 		return Object.freeze({ iterations, salt, iv, data });
 	}
@@ -536,7 +559,85 @@
 		}
 	}
 
+	/* ---------- files locked with their own password ---------- */
+
+	/** Check the tools and password rules shared by the two password encryptions. */
+	function requirePasswordTools(password, tools) {
+		requireObject(tools, "tools");
+		requireSubtle(tools.subtle);
+		if (typeof tools.randomBytes !== "function") {
+			throw new TypeError("tools.randomBytes must be a function");
+		}
+		if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
+			throw new RangeError(`password must be at least ${MIN_PASSWORD_LENGTH} characters`);
+		}
+		const iterations = tools.iterations === undefined ? DEFAULT_ITERATIONS : tools.iterations;
+		if (!Number.isInteger(iterations) || iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS) {
+			throw new RangeError(`iterations must be a whole number from ${MIN_ITERATIONS} to ${MAX_ITERATIONS}`);
+		}
+		return iterations;
+	}
+
+	/**
+	 * Encrypt a file with its own password, so it opens only when the visitor types it.
+	 * @param {Uint8Array} bytes the file's contents, 1 byte to 25 MiB.
+	 * @param {string} password at least 8 characters.
+	 * @param {{subtle: SubtleCrypto, randomBytes: (n: number) => Uint8Array, iterations?: number}} tools
+	 * @returns {Promise<Readonly<object>>} the locked file, ready for JSON.stringify.
+	 */
+	async function encryptFileWithPassword(bytes, password, tools) {
+		if (!(bytes instanceof Uint8Array)) {
+			throw new TypeError("bytes must be a Uint8Array");
+		}
+		if (bytes.length === 0 || bytes.length > MAX_FILE_BYTES) {
+			throw new RangeError(`file must be 1 to ${MAX_FILE_BYTES} bytes`);
+		}
+		const iterations = requirePasswordTools(password, tools);
+		const salt = tools.randomBytes(SALT_BYTES);
+		const iv = tools.randomBytes(IV_BYTES);
+		if (!(salt instanceof Uint8Array) || salt.length !== SALT_BYTES || !(iv instanceof Uint8Array) || iv.length !== IV_BYTES) {
+			throw new TypeError("tools.randomBytes must return a Uint8Array of the asked length");
+		}
+		const key = await deriveKey(password, salt, iterations, tools.subtle);
+		const sealed = new Uint8Array(await tools.subtle.encrypt({ name: "AES-GCM", iv }, key, bytes));
+		return Object.freeze({
+			format: LOCKED_FILE_FORMAT,
+			version: LOCKED_FILE_FORMAT_VERSION,
+			kdf: Object.freeze({ name: "PBKDF2", hash: "SHA-256", iterations, salt: bytesToBase64(salt) }),
+			cipher: Object.freeze({ name: "AES-GCM", iv: bytesToBase64(iv) }),
+			data: bytesToBase64(sealed)
+		});
+	}
+
+	/** Check a locked file's fields and return a frozen copy. */
+	function parseLockedFile(file) {
+		requireObject(file, "file");
+		if (file.format !== LOCKED_FILE_FORMAT || file.version !== LOCKED_FILE_FORMAT_VERSION) {
+			throw new RangeError(`file must be format "${LOCKED_FILE_FORMAT}" version ${LOCKED_FILE_FORMAT_VERSION}`);
+		}
+		return parsePasswordSealed(file, "file");
+	}
+
+	/**
+	 * Open a locked file with its password.
+	 * @returns {Promise<Uint8Array>} the original file's bytes.
+	 * @throws {WrongPasswordError} when the password is wrong or the file was changed.
+	 */
+	async function decryptFileWithPassword(file, password, subtle) {
+		const parts = parseLockedFile(file);
+		const key = await deriveKey(password, parts.salt, parts.iterations, subtle);
+		try {
+			return new Uint8Array(await subtle.decrypt({ name: "AES-GCM", iv: parts.iv }, key, parts.data));
+		} catch (error) {
+			if (error && error.name === "OperationError") {
+				throw new WrongPasswordError();
+			}
+			throw error;
+		}
+	}
+
 	return Object.freeze({
+		LOCKED_FILE_FORMAT, LOCKED_FILE_FORMAT_VERSION, encryptFileWithPassword, parseLockedFile, decryptFileWithPassword,
 		FILE_FORMAT, FILE_FORMAT_VERSION, MAX_FILE_BYTES, IMAGE_MEDIA_TYPES, DamagedFileError,
 		encryptFile, parseFileVault, decryptFile,
 		FORMAT, FORMAT_VERSION, DEFAULT_ITERATIONS, MIN_PASSWORD_LENGTH, LIMITS,

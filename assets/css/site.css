@@ -514,3 +514,6 @@ html:lang(th) h1, html:lang(th) h2, html:lang(th) h3 { line-height: 1.4; letter-
 	.zoom-dialog[open] { animation: none; }
 	.qr-link { transition: none; }
 }
+/* A download locked with its own password (blog/private.html). */
+.attachments .file-unlock { margin: 0.75rem 0 0.5rem; padding: 1rem; }
+.attachments .file-unlock .button { justify-self: start; }
